@@ -46,7 +46,7 @@ class DestinationController extends Controller
             ];
         });
 
-        // Return the clean JSON package with metadata
+        // Return the clean JSON response with metadata
         return response()->json([
             'success' => true,
             'data' => $transformedItems,

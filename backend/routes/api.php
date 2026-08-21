@@ -32,6 +32,10 @@ Route::prefix('v1')->group(function () {
     Route::get('/destinations', [PublicDestinationController::class, 'index']);
     Route::get('/destinations/{slug}', [PublicDestinationController::class, 'show']);
     
-    
+    // Categories
+    Route::get('/categories', [CategoryController::class, 'index']);
+    Route::get('/categories/{slug}', [CategoryController::class, 'show']);
 
+    //Pages
+    Route::get('/pages/{slug}', [PageController::class, 'show']);
 });
