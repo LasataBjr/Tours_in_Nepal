@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\V1\Public\PackageController;
 use App\Http\Controllers\Api\V1\Public\DestinationController;
 use App\Http\Controllers\Api\V1\Public\CategoryController;
 use App\Http\Controllers\Api\V1\Public\PageController;
+use App\Http\Controllers\Api\V1\Public\CustomTripInquiryController;
+use App\Http\Controllers\Api\V1\Public\BookingController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -40,7 +42,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/categories/{slug}', [CategoryController::class, 'show']);
 
     // Public Write Gateways: Lead Acquisition Pipeline
-    Route::post('/custom-trip-inquiries', [PublicInquiryController::class, 'store']);
+    Route::post('/custom-trip-inquiries', [CustomTripInquiryController::class, 'store']);
 
     //Custom Trip Inquiry
 });

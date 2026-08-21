@@ -28,7 +28,13 @@ class CustomTripInquiryController extends Controller
             'customer.country' => 'nullable|string|max:100',
 
             // Inquiry Configuration Parameters
-            'inquiry.package_id' => 'nullable|integer|exists:packages,id', // Checks database to confirm package exists
+            'inquiry.package_id' => [
+                                    'nullable',
+                                    'integer',
+                                    Rule::exists('packages', 'id')->where(function ($query) {
+                                        $query->where('status', 'active');
+                                    }),
+                                ], // Checks database to confirm package exists & active/public
             'inquiry.travel_date' => 'nullable|date|after_or_equal:today', // Blocks historical arrival inputs
             'inquiry.flexible_date' => 'required|boolean',
             'inquiry.traveller_count' => 'required|integer|min:1|max:100',
