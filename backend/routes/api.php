@@ -2,6 +2,8 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+//Public
+use App\Http\Controllers\Api\V1\Public\PackageController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -15,5 +17,21 @@ Route::prefix('v1')->group(function () {
             'message' => 'Tours in Nepal API is working.',
         ]);
     });
+
+     /*
+    |--------------------------------------------------------------------------
+    | Public Routes
+    |--------------------------------------------------------------------------
+    */
+    //Packages
+    Route::get('/packages', [PackageController::class, 'index']);
+    Route::get('/packages/{slug}', [PackageController::class, 'show']);
+
+    //Destinations
+    // Public Destination Catalog Routes
+    Route::get('/destinations', [PublicDestinationController::class, 'index']);
+    Route::get('/destinations/{slug}', [PublicDestinationController::class, 'show']);
+    
+    
 
 });
