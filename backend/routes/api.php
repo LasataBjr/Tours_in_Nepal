@@ -4,6 +4,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 //Public
 use App\Http\Controllers\Api\V1\Public\PackageController;
+use App\Http\Controllers\Api\V1\Public\DestinationController;
+use App\Http\Controllers\Api\V1\Public\CategoryController;
+use App\Http\Controllers\Api\V1\Public\PageController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -36,6 +39,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/categories/{slug}', [CategoryController::class, 'show']);
 
-    //Pages
-    Route::get('/pages/{slug}', [PageController::class, 'show']);
+    // Public Write Gateways: Lead Acquisition Pipeline
+    Route::post('/custom-trip-inquiries', [PublicInquiryController::class, 'store']);
+
+    //Custom Trip Inquiry
 });
