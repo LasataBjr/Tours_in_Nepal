@@ -13,7 +13,7 @@ use Laravel\Sanctum\HasApiTokens; // CRITICAL ADDITION: Required for React REST 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.

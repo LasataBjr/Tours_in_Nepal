@@ -13,6 +13,10 @@ use App\Http\Controllers\Api\V1\Public\BookingController;
 use App\Http\Controllers\Api\V1\Public\PaymentController;
 use App\Http\Controllers\Api\V1\Public\OfferController;
 
+//Admin
+use App\Http\Controllers\Api\V1\Admin\AuthController;
+
+
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -26,6 +30,31 @@ Route::prefix('v1')->group(function () {
             'message' => 'Tours in Nepal API is working.',
         ]);
     });
+
+    /* 
+    |-------------------------------------------------------------------------- 
+    | Admin Authentication 
+    |-------------------------------------------------------------------------- */ 
+    Route::prefix('admin')->group(function () { 
+        // Public admin login 
+        Route::post('/login', 
+            [ AdminAuthController::class, 
+              'login' 
+            ]); 
+            
+        // Protected administrator endpoints 
+        Route::middleware('auth:sanctum')->group(function () { 
+            Route::get('/me', [ 
+                AdminAuthController::class, 
+                'me' 
+            ]); 
+            
+            Route::post('/logout', [ 
+                AdminAuthController::class, 
+                'logout' 
+            ]); 
+        });
+    }); 
 
      /*
     |--------------------------------------------------------------------------
