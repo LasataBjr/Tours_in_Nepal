@@ -2,24 +2,22 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Register the Admin initialization routine chronologically first
+        $this->call([
+            AdminSeeder::class,
+            CategorySeeder::class,
+            DestinationSeeder::class,
+            PackageSeeder::class,
+            OfferSeeder::class,
         ]);
     }
 }
