@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\V1\Public\OfferController;
 
 //Admin
 use App\Http\Controllers\Api\V1\Admin\AuthController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController ;
+use App\Http\Controllers\Api\V1\Admin\PackageController as AdminPackageController;
 
 
 
@@ -31,30 +33,34 @@ Route::prefix('v1')->group(function () {
         ]);
     });
 
-    /* 
+   /* 
     |-------------------------------------------------------------------------- 
-    | Admin Authentication 
-    |-------------------------------------------------------------------------- */ 
+    | Admin Infrastructure Namespace Group
+    |-------------------------------------------------------------------------- 
+    */ 
     Route::prefix('admin')->group(function () { 
-        // Public admin login 
-        Route::post('/login', 
-            [ AdminAuthController::class, 
-              'login' 
-            ]); 
+        
+        // Public administrative login gateway
+        Route::post('/login', [AuthController::class, 'login']); 
             
-        // Protected administrator endpoints 
+        // Protected administrator endpoints: Fully guarded by Sanctum Middleware
         Route::middleware('auth:sanctum')->group(function () { 
-            Route::get('/me', [ 
-                AdminAuthController::class, 
-                'me' 
-            ]); 
             
-            Route::post('/logout', [ 
-                AdminAuthController::class, 
-                'logout' 
-            ]); 
+            Route::get('/me', [AuthController::class, 'me']); 
+            Route::post('/logout', [AuthController::class, 'logout']); 
+            
+            // Secure Dashboard Statistics Metric Pipeline Channel
+            // Safely nested inside the security wall on an administration prefix layout
+            Route::get('/dashboard', [DashboardController::class, 'index']); 
+            
+            // Secure Administrative Package Inventory Management Routes Channel
+            Route::get('/packages', [AdminPackageController::class, 'index']);
+            Route::get('/packages/{id}', [AdminPackageController::class, 'show']);
         });
-    }); 
+    });
+   
+
+
 
      /*
     |--------------------------------------------------------------------------
