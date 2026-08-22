@@ -23,6 +23,6 @@ class Category extends Model
      */
     public function packages(): HasMany
     {
-        return $this->hasMany(Package::class);
+        return $this->hasMany(Package::class, 'category_id');
     }
 }

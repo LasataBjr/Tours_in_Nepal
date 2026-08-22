@@ -20,7 +20,7 @@ class Payment extends Model
     ];
 
     protected $casts = [
-        'amount' => 'float',
+        'amount' => 'decimal:2',
         'raw_response' => 'array',
         'paid_at' => 'datetime',
     ];

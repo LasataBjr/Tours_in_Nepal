@@ -23,7 +23,7 @@ class Booking extends Model
     ];
 
     protected $casts = [
-        'subtotal' => 'float',
+        'subtotal' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'total_amount' => 'decimal:2',
         'traveller_count' => 'integer',

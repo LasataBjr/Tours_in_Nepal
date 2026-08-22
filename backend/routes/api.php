@@ -36,10 +36,9 @@ Route::prefix('v1')->group(function () {
     Route::get('/packages', [PackageController::class, 'index']);
     Route::get('/packages/{slug}', [PackageController::class, 'show']);
 
-    //Destinations
     // Public Destination Catalog Routes
-    Route::get('/destinations', [PublicDestinationController::class, 'index']);
-    Route::get('/destinations/{slug}', [PublicDestinationController::class, 'show']);
+    Route::get('/destinations', [DestinationController::class, 'index']);
+    Route::get('/destinations/{slug}', [DestinationController::class, 'show']);
     
     // Categories
     Route::get('/categories', [CategoryController::class, 'index']);
@@ -58,4 +57,7 @@ Route::prefix('v1')->group(function () {
     //Offer Promotion
     Route::get('/offers', [OfferController::class, 'index']);
     Route::get('/offers/verify', [OfferController::class, 'verify']);
+
+    //Pages
+    Route::get('/pages/{slug}', [PageController::class, 'show']);
 });

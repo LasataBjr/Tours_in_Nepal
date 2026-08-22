@@ -26,8 +26,9 @@ class Destination extends Model
      */
     public function packages(): BelongsToMany
     {
-        return $this->belongsToMany(Package::class)
-            ->withPivot('sort_order');
+        return $this->belongsToMany(Package::class, 'package_destination')
+            ->withPivot('sort_order')
+            ->withTimestamps();
     }
 
     /**

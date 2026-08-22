@@ -23,7 +23,7 @@ class PageController extends Controller
                 'customFieldValues.definition', // Load our polymorphic ACF definitions
                 'mediaAttachments.media'        // Load our dynamic banners or graphics
             ])
-            ->first();
+            ->first(); // Returns a single object, or null
 
         // Fallback check if React hits an invalid page route or page doesn't exist
         if (!$page) {
