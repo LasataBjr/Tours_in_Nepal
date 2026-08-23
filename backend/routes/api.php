@@ -58,6 +58,14 @@ Route::prefix('v1')->group(function () {
             Route::get('/packages/{id}', [AdminPackageController::class, 'show']);
             Route::post('/packages', [AdminPackageController::class, 'store']);
             Route::match(['put', 'patch'], '/packages/{package}', [AdminPackageController::class, 'update']);
+            Route::delete('/packages/{package}', [AdminPackageController::class, 'destroy']);
+
+            // Secure Administrative Destination Management Routes Channel — ADDED HERE:
+            Route::get('/destinations', [AdminDestinationController::class, 'index']);
+            Route::get('/destinations/{id}', [AdminDestinationController::class, 'show']);
+            Route::post('/destinations', [AdminDestinationController::class, 'store']);
+            Route::match(['put', 'patch'], '/destinations/{destination}', [AdminDestinationController::class, 'update']);
+            Route::delete('/destinations/{destination}', [AdminDestinationController::class, 'destroy']);
         });
     });
    
