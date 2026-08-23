@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Package;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str; 
 
 class PackageController extends Controller
 {
@@ -130,7 +133,7 @@ class PackageController extends Controller
      */
     public function show(int $id): JsonResponse
     {
-        // 1. Fetch the complete structural blueprint tree carrying all inventory dependencies
+        // Fetch the complete structural blueprint tree carrying all inventory dependencies
         $package = Package::with([
             'category:id,name,slug,description',
             'destinations:id,name,slug,country',
@@ -146,7 +149,7 @@ class PackageController extends Controller
             'mediaAttachments.media',
         ])->find($id);
 
-        // 2. Fallback protection gate matching database misses
+        // Fallback protection gate matching database misses
         if (!$package) {
             return response()->json([
                 'success' => false,
@@ -154,7 +157,7 @@ class PackageController extends Controller
             ], 404);
         }
 
-        // 3. Media Collections Transformation Matrix
+        // Media Collections Transformation Matrix
         $groupedMedia = $package->mediaAttachments
             ->groupBy('collection')
             ->map(function ($attachments) {
@@ -171,7 +174,7 @@ class PackageController extends Controller
                     ->values();
             });
 
-        // 4. Advanced Custom Fields (ACF) Entity-Value Compiler
+        // Advanced Custom Fields (ACF) Entity-Value Compiler
         $customFields = $package->customFieldValues
             ->mapWithKeys(function ($fieldValue) {
                 $value = $fieldValue->value;
@@ -189,7 +192,7 @@ class PackageController extends Controller
                 ];
             });
 
-        // 5. Unified REST API Data Packet Delivery
+        // Unified REST API Data Packet Delivery
         return response()->json([
             'success' => true,
             'data' => [
@@ -221,6 +224,250 @@ class PackageController extends Controller
                 
                 'created_at' => $package->created_at,
                 'updated_at' => $package->updated_at,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Create and record a new tour package product inside your administrative system.
+     * Accessible via: POST /api/v1/admin/packages
+     */
+    public function store(Request $request): JsonResponse
+    {
+        // Enforce strict type validation rules optimized for stateless REST APIs
+        $validator = Validator::make($request->all(), [
+            'category_id' => 'required|integer|exists:categories,id',
+            'title' => 'required|string|max:255',
+            'slug' => 'required|string|max:255|unique:packages,slug',
+            'short_description' => 'nullable|string',
+            'description' => 'nullable|string',
+            'duration_days' => 'required|integer|min:1',
+            'duration_nights' => 'required|integer|min:0',
+            'difficulty' => 'required|string|max:50',
+            'group_type' => 'required|string|max:100',
+            'featured' => 'required|boolean',                  
+            'status' => 'required|string|in:draft,active,archived',            
+            'destination_ids' => 'nullable|array',
+            'destination_ids.*' => 'integer|exists:destinations,id',
+        ]);
+
+        // Deliver standardized error arrays back to your React dashboard grids
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tour configuration inputs validation failed.',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        // Extract validated data safely
+        $validated = $validator->validated();
+
+        // Open a secure transaction boundary to protect your business records from corrupt splits
+        return DB::transaction(function () use ($validated) {
+            
+            // Create the central master tour product row entry
+            $package = Package::create([
+                'category_id' => $validated['category_id'],
+                'title' => $validated['title'],
+                'slug' => $validated['slug'],
+                'short_description' => $validated['short_description'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'duration_days' => $validated['duration_days'],
+                'duration_nights' => $validated['duration_nights'],
+                'difficulty' => $validated['difficulty'],
+                'group_type' => $validated['group_type'],
+                'featured' => $validated['featured'],
+                'status' => $validated['status'],
+            ]);
+
+            // Calculate and map your many-to-many relational sequences automatically
+            if (!empty($validated['destination_ids'])) {
+                $destinationData = [];
+
+                foreach ($validated['destination_ids'] as $index => $destinationId) {
+                    $destinationData[$destinationId] = [
+                        'sort_order' => $index + 1,
+                    ];
+                }
+
+                $package->destinations()->sync($destinationData);
+            }
+
+            // Eager-load relation dependencies to guarantee fast starting_price evaluation maps
+            $package->load([
+                'category:id,name,slug',
+                'destinations:id,name,slug',
+                'pricings' // Brings along pricing collections safely
+            ]);
+
+            // Deliver clean structural JSON data packet carrying an HTTP 201 Created status
+            return response()->json([
+                'success' => true,
+                'message' => 'Tour package created successfully.',
+                'data' => [
+                    'id' => $package->id,
+                    'title' => $package->title,
+                    'slug' => $package->slug,
+                    'short_description' => $package->short_description,
+                    'description' => $package->description,
+                    'duration_days' => $package->duration_days,
+                    'duration_nights' => $package->duration_nights,
+                    'difficulty' => $package->difficulty,
+                    'group_type' => $package->group_type,
+                    'featured' => $package->featured,
+                    'status' => $package->status,
+                    'category' => $package->category,                    
+                    'destinations' => $package->destinations->map(function ($destination) {
+                        return [
+                            'id' => $destination->id,
+                            'name' => $destination->name,
+                            'slug' => $destination->slug,
+                        ];
+                    }),                    
+                    'starting_price' => $package->starting_price,
+                    'created_at' => $package->created_at,
+                    'updated_at' => $package->updated_at,
+                ],
+            ], 201);
+        });
+    }
+
+        /**
+     * Update an existing tour package record and synchronize its child sequences.
+     * Accessible via: PUT/PATCH /api/v1/admin/packages/{package}
+     */
+    public function update(Request $request, Package $package): JsonResponse
+    {
+        // 1. Enforce strict JSON-safe validation rules
+        $validator = Validator::make($request->all(), [
+            'category_id' => 'required|integer|exists:categories,id',
+            'title' => 'required|string|max:255',
+            
+            // Route model binding allows clean string concatenation via $package->id
+            'slug' => 'required|string|max:255|unique:packages,slug,' . $package->id,
+            
+            'short_description' => 'nullable|string',
+            'description' => 'nullable|string',
+            'duration_days' => 'required|integer|min:1',
+            'duration_nights' => 'required|integer|min:0',
+            'difficulty' => 'required|string|max:50',
+            'group_type' => 'required|string|max:100',
+            'featured' => 'required|boolean',
+            
+            // Reconciled: Must match your migration frozen ENUM parameters
+            'status' => 'required|string|in:draft,active,archived',
+            
+            'destination_ids' => 'nullable|array',
+            'destination_ids.*' => 'integer|exists:destinations,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tour update configurations validation failed.',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $validated = $validator->validated();
+
+        // 2. Wrap all modifications inside an atomic database transaction
+        return DB::transaction(function () use ($validated, $package) {
+            
+            // Update the master package model record row
+            $package->update([
+                'category_id' => $validated['category_id'],
+                'title' => $validated['title'],
+                'slug' => $validated['slug'],
+                'short_description' => $validated['short_description'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'duration_days' => $validated['duration_days'],
+                'duration_nights' => $validated['duration_nights'],
+                'difficulty' => $validated['difficulty'],
+                'group_type' => $validated['group_type'],
+                'featured' => $validated['featured'],
+                'status' => $validated['status'],
+            ]);
+
+            // 3. Re-calculate and synchronize pivot array maps
+            if (array_key_exists('destination_ids', $validated)) {
+                $destinationData = [];
+
+                foreach ($validated['destination_ids'] ?? [] as $index => $destinationId) {
+                    $destinationData[$destinationId] = [
+                        'sort_order' => $index + 1,
+                    ];
+                }
+
+                $package->destinations()->sync($destinationData);
+            }
+
+            // 4. Reload relational dependencies to avoid stale state outputs
+            $package->load([
+                'category:id,name,slug',
+                'destinations:id,name,slug',
+                'pricings' // Preloads price matrices to prevent accessor N+1 spikes
+            ]);
+
+            // 5. Deliver your clean, transformed JSON data packet
+            return response()->json([
+                'success' => true,
+                'message' => 'Tour package updated successfully.',
+                'data' => [
+                    'id' => $package->id,
+                    'title' => $package->title,
+                    'slug' => $package->slug,
+                    'short_description' => $package->short_description,
+                    'description' => $package->description,
+                    'duration_days' => $package->duration_days,
+                    'duration_nights' => $package->duration_nights,
+                    'difficulty' => $package->difficulty,
+                    'group_type' => $package->group_type,
+                    'featured' => $package->featured,
+                    'status' => $package->status,
+                    'category' => $package->category,
+                    
+                    'destinations' => $package->destinations->map(function ($destination) {
+                        return [
+                            'id' => $destination->id,
+                            'name' => $destination->name,
+                            'slug' => $destination->slug,
+                        ];
+                    }),
+                    
+                    'starting_price' => $package->starting_price,
+                    'created_at' => $package->created_at,
+                    'updated_at' => $package->updated_at,
+                ],
+            ], 200);
+        });        
+    } 
+
+     /**
+     * Safely retire and archive a tour package instead of executing a destructive deletion.
+     * Accessible via: DELETE /api/v1/admin/packages/{package}
+     */
+    public function destroy(Package $package): JsonResponse
+    {
+        if ($package->status === 'archived') {
+            return response()->json([
+                'success' => false,
+                'message' => 'This tour package is already archived.',
+            ], 400);
+        }
+
+        $package->update([
+            'status' => 'archived',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Tour package archived successfully.',
+            'data' => [
+                'id' => $package->id,
+                'title' => $package->title,
+                'status' => $package->status,
             ],
         ], 200);
     }

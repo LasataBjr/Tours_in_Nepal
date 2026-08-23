@@ -56,6 +56,8 @@ Route::prefix('v1')->group(function () {
             // Secure Administrative Package Inventory Management Routes Channel
             Route::get('/packages', [AdminPackageController::class, 'index']);
             Route::get('/packages/{id}', [AdminPackageController::class, 'show']);
+            Route::post('/packages', [AdminPackageController::class, 'store']);
+            Route::match(['put', 'patch'], '/packages/{package}', [AdminPackageController::class, 'update']);
         });
     });
    
