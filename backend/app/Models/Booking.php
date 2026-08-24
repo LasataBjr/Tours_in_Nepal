@@ -12,6 +12,7 @@ class Booking extends Model
         'customer_id',
         'package_id',
         'package_departure_id',
+        'custom_start_date',
         'booking_reference',
         'status',
         'traveller_count',
@@ -23,6 +24,7 @@ class Booking extends Model
     ];
 
     protected $casts = [
+        'custom_start_date' => 'date',
         'subtotal' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'total_amount' => 'decimal:2',

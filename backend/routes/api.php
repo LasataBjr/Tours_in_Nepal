@@ -21,6 +21,10 @@ use App\Http\Controllers\Api\V1\Admin\DestinationController as AdminDestinationC
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\ItineraryController as AdminItineraryController;
 use App\Http\Controllers\Api\V1\Admin\PackageDepartureController as AdminDepartureController;
+use App\Http\Controllers\Api\V1\Admin\OfferController as AdminOfferController;
+use App\Http\Controllers\Api\V1\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Api\V1\Admin\CustomTripInquiryController as AdminInquiryController;
+use App\Http\Controllers\Api\V1\Admin\PageController as AdminPageController;
 
 
 
@@ -92,6 +96,28 @@ Route::prefix('v1')->group(function () {
             Route::match(['put', 'patch'], '/departures/{departure}', [AdminDepartureController::class, 'update']);
             Route::delete('/departures/{departure}', [AdminDepartureController::class, 'destroy']);
         
+            // Secure Administrative Marketing Coupon Engine Channel
+            Route::get('/offers', [AdminOfferController::class, 'index']);
+            Route::get('/offers/{id}', [AdminOfferController::class, 'show']);
+            Route::post('/offers', [AdminOfferController::class, 'store']);
+            Route::match(['put', 'patch'], '/offers/{id}', [AdminOfferController::class, 'update']);
+            Route::delete('/offers/{id}', [AdminOfferController::class, 'destroy']);
+
+             // Secure Administrative Booking and Transaction Management Channel 
+            Route::get('/bookings', [AdminBookingController::class, 'index']);
+            Route::get('/bookings/{id}', [AdminBookingController::class, 'show']);
+            Route::post('/bookings', [AdminBookingController::class, 'store']); // Admin-side booking initialization gate
+            Route::patch('/bookings/{id}/status', [AdminBookingController::class, 'updateStatus']); // State lane switch driver
+
+            // Secure Administrative CRM Custom Trip Inquiry Channel 
+            Route::get('/custom-trip-inquiries', [AdminInquiryController::class, 'index']);
+            Route::get('/custom-trip-inquiries/{id}', [AdminInquiryController::class, 'show']);
+            Route::patch('/custom-trip-inquiries/{id}', [AdminInquiryController::class, 'update']);
+
+            // Secure Administrative Headless CMS Pages Management Channel
+            Route::get('/pages', [AdminPageController::class, 'index']);
+            Route::get('/pages/{id}', [AdminPageController::class, 'show']);
+            Route::match(['put', 'patch'], '/pages/{page}', [AdminPageController::class, 'update']);
         });
     });
    
