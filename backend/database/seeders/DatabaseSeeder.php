@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             DestinationSeeder::class,
             PackageSeeder::class,
             OfferSeeder::class,
+            BookingSeeder::class,
         ]);
     }
 }
