@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\Admin\OfferController as AdminOfferController;
 use App\Http\Controllers\Api\V1\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Api\V1\Admin\CustomTripInquiryController as AdminInquiryController;
 use App\Http\Controllers\Api\V1\Admin\PageController as AdminPageController;
+use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerController;
 
 
 
@@ -118,6 +119,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/pages', [AdminPageController::class, 'index']);
             Route::get('/pages/{id}', [AdminPageController::class, 'show']);
             Route::match(['put', 'patch'], '/pages/{page}', [AdminPageController::class, 'update']);
+
+             // Secure Administrative CRM Customer Profile Directory Channel — ADDED HERE:
+            Route::get('/customers', [AdminCustomerController::class, 'index']);
+            Route::get('/customers/{id}', [AdminCustomerController::class, 'show']);
+            Route::match(['put', 'patch'], '/customers/{id}', [AdminCustomerController::class, 'update']);
         });
     });
    
