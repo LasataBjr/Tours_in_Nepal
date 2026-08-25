@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Api\V1\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\V1\Admin\CustomFieldController as AdminCustomFieldController;
+use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
 
 
 
@@ -134,11 +135,32 @@ Route::prefix('v1')->group(function () {
 
              // Secure Administrative Advanced Custom Fields (ACF) Engine Layer Channel
             Route::get('/custom-fields', [AdminCustomFieldController::class, 'index']);
-            Route::get('/custom-fields/{id}', [AdminCustomFieldController::class, 'index']);
+            Route::get('/custom-fields/{id}', [AdminCustomFieldController::class, 'show']);
             Route::post('/custom-fields', [AdminCustomFieldController::class, 'store']); // Super Admin blueprint rule writer
             Route::match(['put', 'patch'], '/custom-fields/{id}', [AdminCustomFieldController::class, 'update']);
             Route::post('/custom-fields/sync-values', [AdminCustomFieldController::class, 'syncValues']); // Core EAV Value Synchronization worker
             Route::delete('/custom-fields/{id}', [AdminCustomFieldController::class, 'destroy']); // Super Admin cascade metadata purger
+
+            // Secure Administrative Media Management Layer
+            Route::prefix('media')->group(function () {
+                Route::get('/', [AdminMediaController::class, 'index']); // Media library                
+                Route::post('/', [AdminMediaController::class, 'store']);// Upload media               
+                Route::post('/attachments', [AdminMediaController::class, 'attach']); // Attach existing media to Package/Destination/Page
+                // Update attachment collection/order
+                Route::patch(
+                    '/attachments/{id}',
+                    [AdminMediaController::class, 'updateAttachment']
+                );
+                // Detach media from parent
+                Route::delete(
+                    '/attachments/{id}',
+                    [AdminMediaController::class, 'detach']
+                );
+                // View individual media
+                Route::get('/{id}', [AdminMediaController::class, 'show']);
+                // Permanently delete media
+                Route::delete('/{id}', [AdminMediaController::class, 'destroy']);
+            });
         });
     });
    
