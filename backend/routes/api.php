@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\Admin\BookingController as AdminBookingControlle
 use App\Http\Controllers\Api\V1\Admin\CustomTripInquiryController as AdminInquiryController;
 use App\Http\Controllers\Api\V1\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerController;
+use App\Http\Controllers\Api\V1\Admin\PaymentController as AdminPaymentController;
 
 
 
@@ -120,10 +121,15 @@ Route::prefix('v1')->group(function () {
             Route::get('/pages/{id}', [AdminPageController::class, 'show']);
             Route::match(['put', 'patch'], '/pages/{page}', [AdminPageController::class, 'update']);
 
-             // Secure Administrative CRM Customer Profile Directory Channel — ADDED HERE:
+             // Secure Administrative CRM Customer Profile Directory Channel 
             Route::get('/customers', [AdminCustomerController::class, 'index']);
             Route::get('/customers/{id}', [AdminCustomerController::class, 'show']);
             Route::match(['put', 'patch'], '/customers/{id}', [AdminCustomerController::class, 'update']);
+
+            // Secure Administrative Financial Payment Auditing Channel 
+            Route::get('/payments', [AdminPaymentController::class, 'index']);
+            Route::get('/payments/{id}', [AdminPaymentController::class, 'show']);
+            Route::patch('/payments/{id}/status', [AdminPaymentController::class, 'updateStatus']); // Super Admin Override Gateway
         });
     });
    
