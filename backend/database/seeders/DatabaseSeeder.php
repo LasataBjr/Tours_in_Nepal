@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             OfferSeeder::class,
             BookingSeeder::class,
             CustomerSeeder::class,
+            CustomFieldDefinitionSeeder::class,
         ]);
     }
 }

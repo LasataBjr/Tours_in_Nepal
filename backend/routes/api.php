@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\Admin\CustomTripInquiryController as AdminInquir
 use App\Http\Controllers\Api\V1\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Api\V1\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Api\V1\Admin\CustomFieldController as AdminCustomFieldController;
 
 
 
@@ -130,6 +131,14 @@ Route::prefix('v1')->group(function () {
             Route::get('/payments', [AdminPaymentController::class, 'index']);
             Route::get('/payments/{id}', [AdminPaymentController::class, 'show']);
             Route::patch('/payments/{id}/status', [AdminPaymentController::class, 'updateStatus']); // Super Admin Override Gateway
+
+             // Secure Administrative Advanced Custom Fields (ACF) Engine Layer Channel
+            Route::get('/custom-fields', [AdminCustomFieldController::class, 'index']);
+            Route::get('/custom-fields/{id}', [AdminCustomFieldController::class, 'index']);
+            Route::post('/custom-fields', [AdminCustomFieldController::class, 'store']); // Super Admin blueprint rule writer
+            Route::match(['put', 'patch'], '/custom-fields/{id}', [AdminCustomFieldController::class, 'update']);
+            Route::post('/custom-fields/sync-values', [AdminCustomFieldController::class, 'syncValues']); // Core EAV Value Synchronization worker
+            Route::delete('/custom-fields/{id}', [AdminCustomFieldController::class, 'destroy']); // Super Admin cascade metadata purger
         });
     });
    
