@@ -163,7 +163,8 @@ class PaymentController extends Controller
 
         $currentStatus = $payment->status;
 
-        // --- RECONCILED FIX 1: EXPLICIT FINANCIAL STATE MACHINE TRANSITION RULES MATRIX ---
+        // ---EXPLICIT FINANCIAL STATE MACHINE TRANSITION RULES MATRIX ---
+        //This means: This payment is already completed, so I won't allow you to change its status anymore.
         if ($currentStatus === 'completed') {
             return response()->json([
                 'success' => false, 

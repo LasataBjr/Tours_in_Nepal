@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\Public\CustomTripInquiryController;
 use App\Http\Controllers\Api\V1\Public\BookingController;
 use App\Http\Controllers\Api\V1\Public\PaymentController;
 use App\Http\Controllers\Api\V1\Public\OfferController;
+use App\Http\Controllers\Api\V1\Public\BlogCategoryController;
+use App\Http\Controllers\Api\V1\Public\BlogPostController;
 
 //Admin
 use App\Http\Controllers\Api\V1\Admin\AuthController;
@@ -29,6 +31,8 @@ use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerControl
 use App\Http\Controllers\Api\V1\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\V1\Admin\CustomFieldController as AdminCustomFieldController;
 use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
+use App\Http\Controllers\Api\V1\Admin\BlogCategoryController as AdminBlogCategoryController;
+use App\Http\Controllers\Api\V1\Admin\BlogPostController as AdminBlogPostController;
 
 
 
@@ -146,21 +150,28 @@ Route::prefix('v1')->group(function () {
                 Route::get('/', [AdminMediaController::class, 'index']); // Media library                
                 Route::post('/', [AdminMediaController::class, 'store']);// Upload media               
                 Route::post('/attachments', [AdminMediaController::class, 'attach']); // Attach existing media to Package/Destination/Page
-                // Update attachment collection/order
-                Route::patch(
-                    '/attachments/{id}',
-                    [AdminMediaController::class, 'updateAttachment']
-                );
-                // Detach media from parent
-                Route::delete(
-                    '/attachments/{id}',
-                    [AdminMediaController::class, 'detach']
-                );
-                // View individual media
+                Route::patch('/attachments/{id}', [AdminMediaController::class, 'updateAttachment']);
+                Route::delete('/attachments/{id}', [AdminMediaController::class, 'detach']);
                 Route::get('/{id}', [AdminMediaController::class, 'show']);
-                // Permanently delete media
                 Route::delete('/{id}', [AdminMediaController::class, 'destroy']);
-            });
+            });           
+            
+            //Secure Administrative Blog Categories
+            Route::get('/blog-categories', [AdminBlogCategoryController::class, 'index']);
+            Route::post('/blog-categories', [AdminBlogCategoryController::class, 'store']);
+            Route::get('/blog-categories/{id}', [AdminBlogCategoryController::class, 'show']);
+            Route::match(['put', 'patch'], '/blog-categories/{id}', [AdminBlogCategoryController::class, 'update']);
+            Route::delete('/blog-categories/{id}', [AdminBlogCategoryController::class, 'destroy']);
+
+
+            // Secure Administrative Blog Posts
+            Route::get('/blog-posts', [AdminBlogPostController::class, 'index']);
+            Route::post('/blog-posts', [AdminBlogPostController::class, 'store']);
+            Route::get('/blog-posts/{id}', [AdminBlogPostController::class, 'show']);
+            Route::match(['put', 'patch'], '/blog-posts/{id}', [AdminBlogPostController::class, 'update']);
+            Route::delete('/blog-posts/{id}', [AdminBlogPostController::class, 'destroy']);
+
+
         });
     });
    
@@ -200,4 +211,10 @@ Route::prefix('v1')->group(function () {
 
     //Pages
     Route::get('/pages/{slug}', [PageController::class, 'show']);
+
+    //Blog Post
+    Route::get('/blog', [BlogPostController::class, 'index']);
+    Route::get('/blog/{slug}', [BlogPostController::class, 'show']);    // Blog Categories
+    Route::get('/blog-categories', [BlogCategoryController::class, 'index']);
+    Route::get('/blog-categories/{slug}', [BlogCategoryController::class, 'show']);
 });

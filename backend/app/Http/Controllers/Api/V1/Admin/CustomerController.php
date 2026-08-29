@@ -100,6 +100,9 @@ class CustomerController extends Controller
             ], 404);
         }
 
+        $bookingValue = '0.00';
+        $paidAmount = '0.00';
+
         // CONCEPTUAL AUDITING UPGRADE: Calculate LTV directly from successfully cleared cash rules
         // CALCULATION PASS A: Sum up total signed booking invoices (excluding cancelled ones)
         foreach ($customer->bookings as $booking) {
@@ -117,7 +120,9 @@ class CustomerController extends Controller
 
         // CALCULATION PASS C: Calculate outstanding balances cleanly
         $outstandingAmount = bcsub($bookingValue, $paidAmount, 2);
-        if (bccomp($outstandingAmount, '0.00', 2) === -1) { $outstandingAmount = '0.00'; }
+        if (bccomp($outstandingAmount, '0.00', 2) === -1) { 
+            $outstandingAmount = '0.00'; 
+        }
 
         return response()->json([
             'success' => true,

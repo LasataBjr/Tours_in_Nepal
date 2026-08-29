@@ -72,8 +72,7 @@ class CustomFieldController extends Controller
     }
 
     /**
-     * Display a single custom field definition.
-     *
+     * Display a single custom field definition.     *
      * GET /api/v1/admin/custom-fields/{id}
      */
     public function show(int $id): JsonResponse
@@ -95,10 +94,8 @@ class CustomFieldController extends Controller
     }
 
     /**
-     * Create a new custom field definition.
-     *
-     * POST /api/v1/admin/custom-fields
-     *
+     * Create a new custom field definition.     *
+     * POST /api/v1/admin/custom-fields     *
      * Super Admin only.
      */
     public function store(Request $request): JsonResponse
@@ -119,7 +116,6 @@ class CustomFieldController extends Controller
 
         $validator = Validator::make($data, [
             'name' => 'required|string|max:255',
-
             'key' => [
                 'required',
                 'string',
@@ -127,27 +123,20 @@ class CustomFieldController extends Controller
                 'regex:/^[a-z][a-z0-9_]*$/',
                 'unique:custom_field_definitions,key',
             ],
-
             'entity_type' => [
                 'required',
                 'string',
                 'in:package,destination,page',
             ],
-
             'field_type' => [
                 'required',
                 'string',
                 'in:text,textarea,number,boolean,select,date',
             ],
-
             'description' => 'nullable|string|max:1000',
-
             'options' => 'nullable|array',
-
             'is_required' => 'sometimes|boolean',
-
             'is_active' => 'sometimes|boolean',
-
             'sort_order' => 'sometimes|integer|min:0',
         ]);
 
@@ -196,10 +185,8 @@ class CustomFieldController extends Controller
     }
 
     /**
-     * Update an existing custom field definition.
-     *
-     * PUT/PATCH /api/v1/admin/custom-fields/{id}
-     *
+     * Update an existing custom field definition.     *
+     * PUT/PATCH /api/v1/admin/custom-fields/{id}     *
      * Super Admin only.
      */
     public function update(Request $request, int $id): JsonResponse
@@ -236,27 +223,20 @@ class CustomFieldController extends Controller
                 'regex:/^[a-z][a-z0-9_]*$/',
                 'unique:custom_field_definitions,key,' . $definition->id,
             ],
-
             'entity_type' => [
                 'required',
                 'string',
                 'in:package,destination,page',
             ],
-
             'field_type' => [
                 'required',
                 'string',
                 'in:text,textarea,number,boolean,select,date',
             ],
-
             'description' => 'nullable|string|max:1000',
-
             'options' => 'nullable|array',
-
             'is_required' => 'sometimes|boolean',
-
             'is_active' => 'sometimes|boolean',
-
             'sort_order' => 'sometimes|integer|min:0',
         ]);
 
@@ -298,10 +278,8 @@ class CustomFieldController extends Controller
         ]);
     }
 
-    /**
-     * Synchronize custom field values against a package,
-     * destination, or page.
-     *
+    /** Synchronize custom field values against a package,
+     * destination, or page.     *
      * POST /api/v1/admin/custom-fields/sync-values
      */
     public function syncValues(Request $request): JsonResponse
@@ -337,20 +315,14 @@ class CustomFieldController extends Controller
         $entityId = $request->input('entity_id');
         $fieldsPayload = $request->input('fields');
 
-        /*
-        |--------------------------------------------------------------------------
-        | Resolve target model
-        |--------------------------------------------------------------------------
-        */
-
+        /*Resolve target model */
+        
         $modelMapping = [
             'package' => Package::class,
             'destination' => Destination::class,
             'page' => Page::class,
         ];
-
         $targetModel = $modelMapping[$entityType];
-
         $targetRecord = $targetModel::find($entityId);
 
         if (!$targetRecord) {
@@ -360,11 +332,7 @@ class CustomFieldController extends Controller
             ], 404);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Synchronize values transactionally
-        |--------------------------------------------------------------------------
-        */
+        /*Synchronize values transactionally*/
 
         return DB::transaction(function () use (
             $fieldsPayload,
