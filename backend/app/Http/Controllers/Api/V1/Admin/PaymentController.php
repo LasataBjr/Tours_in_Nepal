@@ -173,7 +173,7 @@ class PaymentController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'status' => 'required|string|in:pending,completed,failed',
+            'status' => 'required|string|in:pending,completed,failed,refunded',
             // RECONCILED FIX 4: Prevent duplicate bank transaction IDs across completed payments
             'gateway_transaction_id' => 'required_if:status,completed|nullable|string|max:100|unique:payments,gateway_transaction_id,' . $payment->id,
         ]);
