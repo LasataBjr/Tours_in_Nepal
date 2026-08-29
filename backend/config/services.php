@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'esewa' => [
+        'environment'  => env('ESEWA_ENVIRONMENT', 'uat'),
+        'product_code' => env('ESEWA_PRODUCT_CODE', 'EPAYTEST'),
+        'secret_key'   => env('ESEWA_SECRET_KEY'),
+        'payment_url'  => env('ESEWA_PAYMENT_URL', 'https://rc-epay.esewa.com.np/api/epay/main/v2/form'),
+        'status_url'   => env('ESEWA_STATUS_URL', 'https://rc.esewa.com.np/api/epay/transaction/status/'),
+    ],
+
 ];
