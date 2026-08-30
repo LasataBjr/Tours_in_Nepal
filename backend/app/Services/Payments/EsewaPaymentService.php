@@ -13,11 +13,7 @@ class EsewaPaymentService
 {
     /*Initialize an eSewa ePay V2 payment.
      * Returns the data required by React to submit the customer to eSewa's hosted payment form. */
-    public function initiate(
-        Payment $payment,
-        string $successUrl,
-        string $cancelUrl
-    ): array {
+    public function initiate(Payment $payment, string $successUrl, string $cancelUrl): array {
         $productCode = config('services.esewa.product_code');
 
         if (!$productCode) {
@@ -31,7 +27,7 @@ class EsewaPaymentService
         $transactionUuid = $payment->payment_reference;
 
         /*eSewa V2 requires these fields to be signed in this exact order.*/
-        $signedFieldNames = 'total_amount,transaction_uuid,product_code';
+        $signedFieldNames = 'total_amount, transaction_uuid, product_code';
         $totalAmount = number_format((float) $payment->amount, 2, '.', '');
 
         $signature = $this->generateSignature(
@@ -88,10 +84,7 @@ class EsewaPaymentService
             return false;
         }
 
-        $payload = json_decode(
-            $decodedJson,
-            true
-        );
+        $payload = json_decode($decodedJson, true);
 
         if (!is_array($payload)) {
             Log::warning(

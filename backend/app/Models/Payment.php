@@ -14,6 +14,9 @@ class Payment extends Model
         'gateway_transaction_id',
         'amount',
         'currency',
+        'gateway_amount', 
+        'gateway_currency', 
+        'exchange_rate',
         'status',
         'raw_response',
         'paid_at',
@@ -21,6 +24,8 @@ class Payment extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'gateway_amount' => 'decimal:2', 
+        'exchange_rate' => 'decimal:6',
         'raw_response' => 'array',
         'paid_at' => 'datetime',
     ];
