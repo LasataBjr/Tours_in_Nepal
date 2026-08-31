@@ -58,10 +58,9 @@ class CurrencyConversionService
      */
     private function getExchangeRate(string $fromCurrency, string $toCurrency): float {
        
-        $rates = config('services.currency.rates', []);
         $pair = "{$fromCurrency}_TO_{$toCurrency}";
-        $rate = $rates[$pair] ?? null;
-
+        $rate = config("services.currency.rates.{$pair}");        
+        
         if (!$rate || !is_numeric($rate) || (float) $rate <= 0) {
             throw new InvalidArgumentException(
                 "Exchange rate for {$fromCurrency} to {$toCurrency} is not configured."
