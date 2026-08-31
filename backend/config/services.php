@@ -43,4 +43,12 @@ return [
         'status_url'   => env('ESEWA_STATUS_URL', 'https://rc.esewa.com.np/api/epay/transaction/status/'),
     ],
 
+    //The 150 is only a development fallback, not a claim that today's USD/NPR rate is 150.
+    'currency' => [
+        'rates' => [
+            'USD_TO_NPR' => env('USD_TO_NPR_RATE', 150),
+        ],
+
+    ],
+
 ];
