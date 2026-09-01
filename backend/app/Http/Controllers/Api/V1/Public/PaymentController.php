@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Services\Payments\CurrencyConversionService;
 use App\Services\Payments\EsewaPaymentService;
+use App\Services\Payments\KhaltiPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,8 @@ class PaymentController extends Controller
 {
     public function __construct(
         private CurrencyConversionService $currencyConverter,
-        private EsewaPaymentService $esewaPaymentService
+        private EsewaPaymentService $esewaPaymentService,
+        private KhaltiPaymentService $khaltiPaymentService
     ) {
     }
 
@@ -156,11 +158,28 @@ class PaymentController extends Controller
                     ], 201);
 
                 case 'khalti':
-                    /* Service will be implemented later.*/
+                    $checkoutData = $this->khaltiPaymentService->initiate(
+                        $payment,
+                        $request->input('success_url'),
+                        config('app.url')
+                    );
+
                     return response()->json([
-                        'success' => false,
-                        'message' => 'Khalti payment gateway integration is not configured yet.',
-                    ], 501);
+                        'success' => true,
+                        'message' => 'Khalti payment checkout initialized successfully.',
+                        'data'    => array_merge(
+                            [
+                                'payment_reference' => $payment->payment_reference,
+                                'gateway'           => $payment->gateway,
+                                'original_amount'   => (float) $payment->amount,
+                                'original_currency' => $payment->currency,
+                                'converted_gateway_amount' => (float) $payment->gateway_amount,
+                                'gateway_currency'  => $payment->gateway_currency,
+                                'exchange_rate'     => (float) $payment->exchange_rate,
+                            ],
+                            $checkoutData
+                        ),
+                    ], 201);
 
                 case 'stripe':
                     /*Stripe service will be implemented later.*/
