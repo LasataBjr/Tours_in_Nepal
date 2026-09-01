@@ -57,10 +57,7 @@ class PaymentController extends Controller
             ], 422);
         }
 
-        /*
-         * Only bookings that still require payment may create
-         * a new payment attempt.
-         */
+        /* Only bookings that still require payment may create a new payment attempt.*/
         $booking = Booking::where('booking_reference', $request->input('booking_reference'))
             ->whereIn('status', ['pending', 'awaiting_payment'])
             ->first();
@@ -73,9 +70,7 @@ class PaymentController extends Controller
         }
 
         /* A completed payment is terminal.
-         * Prevent creating another payment attempt if this booking
-         * already has a completed payment.
-         */
+         * Prevent creating another payment attempt if this booking already has a completed payment.*/
         $completedPaymentExists = Payment::where('booking_id', $booking->id)
             ->where('status', 'completed')
             ->exists();
@@ -91,8 +86,7 @@ class PaymentController extends Controller
         return DB::transaction(function () use ($request, $booking) {
 
             /*Internal payment reference.             
-             * This identifies OUR payment attempt.
-             * It is different from the gateway transaction ID.*/
+             * This identifies OUR payment attempt. It is different from the gateway transaction ID.*/
             $paymentReference = 'PAY-' . strtoupper(Str::random(4)) . '-' . $booking->booking_reference;
 
             /*Create the financial ledger entry first.*/
@@ -116,7 +110,7 @@ class PaymentController extends Controller
             //Create Payment Ledger
             $payment = Payment::create([
                 'booking_id' => $booking->id,
-                'gateway' => $request->input('gateway'),
+                'gateway' => $gateway,
                 'payment_reference' => $paymentReference,
                 'gateway_transaction_id' => null,
                 'amount' =>  $originalAmount,
@@ -138,7 +132,6 @@ class PaymentController extends Controller
              *IMPORTANT:
              * Controller does not implement eSewa's cryptographic or API logic. That belongs inside the service.*/
             switch ($payment->gateway) {
-
                 case 'esewa':
                     $checkoutData = $this->esewaPaymentService->initiate(
                         $payment,
@@ -195,7 +188,7 @@ class PaymentController extends Controller
                 'Payment currency conversion failed.',
                 [
                     'booking_reference' => $request->input('booking_reference'),
-                    'currency' => $booking->currency,
+                    'currency' => $booking->currency ?? null,
                     'gateway' => $request->input('gateway'),
                     'error' => $e->getMessage(),
                 ]
@@ -298,10 +291,8 @@ class PaymentController extends Controller
         return $this->processGatewayVerification($payment, $request, $transactionId, $payload);
     }
 
-    /* Process the result returned by a gateway-specific
-     * verification service.
-     * This keeps the main verify() method clean and makes it easier
-     * to add more gateways later. */
+    /* Process the result returned by a gateway-specific verification service.
+     * This keeps the main verify() method clean and makes it easier to add more gateways later. */
     private function processGatewayVerification(Payment $payment, Request $request, string $transactionId, array $payload): JsonResponse {
         /** Remove sensitive values before storing gateway response.
          * Never store CVV, passwords, secret tokens, etc.*/
@@ -310,7 +301,7 @@ class PaymentController extends Controller
             ->toArray();
         $paymentReference = $payment->payment_reference;
 
-        return DB::transaction(function () use ($payment, $request, $transactionId, $sanitizedPayload) {
+        return DB::transaction(function () use ($payment, $paymentReference, $request, $transactionId, $sanitizedPayload) {
             // Pessimistic lock inside transaction to prevent double verification
             $payment = Payment::where('payment_reference', $paymentReference)
                 ->where('status', 'pending')
@@ -394,9 +385,8 @@ class PaymentController extends Controller
         switch ($payment->gateway) {
 
             case 'esewa':
-                $gatewayService = new EsewaPaymentService();
-                return $gatewayService->verify($request, $payment);
-                
+                return $this->esewaPaymentService->verify($request, $payment);
+                                
             case 'khalti':
                 /* KhaltiPaymentService will be added later. */
                 return false;
