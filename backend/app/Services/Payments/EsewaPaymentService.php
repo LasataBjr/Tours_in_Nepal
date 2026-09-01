@@ -37,7 +37,7 @@ class EsewaPaymentService
          * We use our internal payment reference because it is already unique and meaningful.*/
         $transactionUuid = $payment->payment_reference;
         /*eSewa V2 requires these fields to be signed in this exact order.*/
-        $signedFieldNames = 'total_amount, transaction_uuid, product_code';
+        $signedFieldNames = 'total_amount,transaction_uuid,product_code';
         $totalAmount = number_format((float) $payment->gateway_amount, 2, '.', '');
 
         $signature = $this->generateSignature($totalAmount, $transactionUuid, $productCode);
