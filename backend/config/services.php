@@ -43,6 +43,16 @@ return [
         'status_url'   => env('ESEWA_STATUS_URL', 'https://rc.esewa.com.np/api/epay/transaction/status/'),
     ],
 
+    'khalti' => [
+
+        'secret_key' => env('KHALTI_SECRET_KEY'),
+        'base_url' => env(
+            'KHALTI_BASE_URL',
+            'https://dev.khalti.com/api/v2'
+        ),
+
+    ],
+
     //The 150 is only a development fallback, not a claim that today's USD/NPR rate is 150.
     'currency' => [
         'rates' => [
