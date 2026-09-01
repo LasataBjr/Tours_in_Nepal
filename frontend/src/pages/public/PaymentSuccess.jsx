@@ -1,0 +1,105 @@
+import { useEffect, useState } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import api from "../../lib/axios";
+
+export default function PaymentSuccess() {
+    const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
+
+    const [status, setStatus] = useState("verifying");
+    const [message, setMessage] = useState("Verifying your payment...");
+
+    useEffect(() => {
+        const verifyPayment = async () => {
+            try {
+                const data = searchParams.get("data");
+
+                if (!data) {
+                    setStatus("error");
+                    setMessage(
+                        "Payment callback data was not received."
+                    );
+                    return;
+                }
+
+                const response = await api.post("/v1/payments/verify", {
+                        data,
+                    }
+                );
+
+                console.log("Payment verification response:", response.data);
+
+                if (response.data.success) {
+                    setStatus("success");
+                    setMessage(
+                        "Payment verified successfully. Your booking is confirmed."
+                    );
+                } else {
+                    setStatus("error");
+                    setMessage(
+                        response.data.message ||
+                        "Payment verification failed."
+                    );
+                }
+            } catch (error) {
+                console.error(
+                    "Payment verification error:",
+                    error
+                );
+
+                setStatus("error");
+                setMessage(
+                    error.response?.data?.message ||
+                    "Unable to verify the payment."
+                );
+            }
+        };
+
+        verifyPayment();
+    }, [searchParams]);
+
+    return (
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+            <div className="w-full max-w-lg rounded-xl bg-white p-8 text-center shadow">
+
+                {status === "verifying" && (
+                    <>
+                        <h1 className="mb-3 text-2xl font-bold text-slate-900">
+                            Verifying Payment
+                        </h1>
+
+                        <p className="text-slate-600">
+                            Please wait while we verify your payment
+                            with eSewa.
+                        </p>
+                    </>
+                )}
+
+                {status === "success" && (
+                    <>
+                        <h1 className="mb-3 text-2xl font-bold text-green-700">
+                            Payment Successful
+                        </h1>
+
+                        <p className="text-slate-600">
+                            {message}
+                        </p>
+                    </>
+                )}
+
+                {status === "error" && (
+                    <>
+                        <h1 className="mb-3 text-2xl font-bold text-red-700">
+                            Payment Verification Failed
+                        </h1>
+
+                        <p className="text-slate-600">
+                            {message}
+                        </p>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}
+
