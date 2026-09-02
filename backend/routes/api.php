@@ -204,6 +204,8 @@ Route::prefix('v1')->group(function () {
     //Financial Gateway Communication Channels
     Route::post('/payments/initiate', [PaymentController::class, 'initiate']);
     Route::post('/payments/verify', [PaymentController::class, 'verify']);
+    // Unauthenticated Payment Callback Route
+    Route::get('/payments/khalti/callback', [PaymentController::class, 'khaltiCallback']);
 
     //Offer Promotion
     Route::get('/offers', [OfferController::class, 'index']);

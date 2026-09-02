@@ -21,7 +21,7 @@ class PaymentController extends Controller
     public function __construct(
         private CurrencyConversionService $currencyConverter,
         private EsewaPaymentService $esewaPaymentService,
-        private KhaltiPaymentService $khaltiPaymentService
+        protected KhaltiPaymentService $khaltiPaymentService
     ) {
     }
 
@@ -416,6 +416,96 @@ class PaymentController extends Controller
 
             default:
                 return false;
+        }
+    }
+
+    /**
+     * Handle Khalti return callback and perform server-to-server verification.
+     */
+    public function khaltiCallback(Request $request)
+    {
+        $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
+        $pidx = $request->query('pidx');
+
+        if (!$pidx) {
+            Log::warning('Khalti callback received without pidx.');
+
+            return redirect("{$frontendUrl}/payment/failed?reason=missing_pidx");
+        }
+
+        $payment = Payment::where('gateway_transaction_id', $pidx)->first();
+
+        if (!$payment) {
+            Log::warning('Khalti callback payment not found.', ['pidx' => $pidx]);
+
+            return redirect("{$frontendUrl}/payment/failed?reason=payment_not_found");
+        }
+
+        // Idempotency: Return immediately if transaction was already completed
+        if ($payment->status === 'completed') {
+            return redirect(
+                "{$frontendUrl}/payment/success?payment_reference=" . urlencode($payment->payment_reference)
+            );
+        }
+
+        try {
+            $verification = $this->khaltiPaymentService->verify($payment, $pidx);
+            $status = strtoupper((string) ($verification['status'] ?? ''));
+
+            // Successful Completion
+            if ($verification['is_successful']) {
+                DB::transaction(function () use ($payment, $verification, $pidx) {
+                    $payment->update([
+                        'status'                 => 'completed',
+                        'gateway_transaction_id' => $pidx, // Preserve pidx for repeatable query matching
+                        'paid_at'                => $payment->paid_at ?? now(),
+                        'raw_response'           => $verification['raw_response'],
+                    ]);
+
+                    if ($payment->booking) {
+                        $payment->booking->update(['status' => 'confirmed']);
+                    }
+                });
+
+                return redirect(
+                    "{$frontendUrl}/payment/success?payment_reference=" . urlencode($payment->payment_reference)
+                );
+            }
+
+            // Explicit Failures (Expired, Canceled, User Canceled)
+            if (in_array($status, ['EXPIRED', 'CANCELED', 'USER CANCELED', 'FAILED'])) {
+                DB::transaction(function () use ($payment, $verification) {
+                    $payment->update([
+                        'status'       => 'failed',
+                        'raw_response' => $verification['raw_response'],
+                    ]);
+
+                    if ($payment->booking && $payment->booking->status === 'pending') {
+                        $payment->booking->update(['status' => 'cancelled']);
+                    }
+                });
+
+                return redirect(
+                    "{$frontendUrl}/payment/failed?payment_reference=" . urlencode($payment->payment_reference) . '&status=' . urlencode($status)
+                );
+            }
+
+            // Pending / Initiated Fallback
+            return redirect(
+                "{$frontendUrl}/payment/pending?payment_reference=" . urlencode($payment->payment_reference) . '&status=' . urlencode($status)
+            );
+
+        } catch (\Throwable $exception) {
+            Log::error('Khalti callback verification failed.', [
+                'payment_id'        => $payment->id,
+                'payment_reference' => $payment->payment_reference,
+                'pidx'              => $pidx,
+                'error'             => $exception->getMessage(),
+            ]);
+
+            return redirect(
+                "{$frontendUrl}/payment/failed?payment_reference=" . urlencode($payment->payment_reference)
+            );
         }
     }
 }
