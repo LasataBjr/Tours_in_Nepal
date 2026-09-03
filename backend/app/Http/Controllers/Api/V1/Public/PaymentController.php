@@ -426,14 +426,17 @@ class PaymentController extends Controller
         $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
         $pidx = $request->query('pidx');
 
-        //Validate Callback Request
+        // Extract status from query parameters sent in Khalti's redirect URL
+        $urlStatus = strtoupper((string) $request->query('status', ''));
+
+        //Validate callback request
         if (!$pidx) {
             Log::warning('Khalti callback received without pidx.');
 
             return redirect("{$frontendUrl}/payment/failed?reason=missing_pidx");
         }
 
-        // Find the payment record associated with the provided pidx
+        //Find payment using pidx        
         $payment = Payment::where('gateway_transaction_id', $pidx)->first();
 
         if (!$payment) {
@@ -442,30 +445,71 @@ class PaymentController extends Controller
             return redirect("{$frontendUrl}/payment/failed?reason=payment_not_found");
         }
 
-        // Idempotency: Return immediately if transaction was already completed
+        //Idempotency protection
         if ($payment->status === 'completed') {
             return redirect(
                 "{$frontendUrl}/payment/success?payment_reference=" . urlencode($payment->payment_reference)
             );
         }
-        // Verify the payment with Khalti's API
+
+        //Handle Explicit Failure / Cancellation directly from Return URL
+        /* Khalti explicitly tells us in the return URL that the user canceled
+        | or the transaction expired/failed, mark the payment as failed immediately
+        | without waiting for or depending on server lookup delays.
+        */
+        $failedStatuses = ['EXPIRED', 'CANCELED', 'USER CANCELED', 'FAILED'];
+
+        if (in_array($urlStatus, $failedStatuses)) {
+            DB::transaction(function () use ($payment, $urlStatus) {
+                $lockedPayment = Payment::where('id', $payment->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$lockedPayment || $lockedPayment->status === 'completed') {
+                    return;
+                }
+
+                $lockedPayment->update([
+                    'status' => 'failed',
+                    'raw_response' => array_merge(
+                        $lockedPayment->raw_response ?? [],
+                        ['cancellation_reason' => $urlStatus, 'canceled_at' => now()->toIso8601String()]
+                    ),
+                ]);
+            });
+
+            return redirect(
+                "{$frontendUrl}/payment/failed?payment_reference="
+                . urlencode($payment->payment_reference)
+                . '&status='
+                . urlencode($urlStatus)
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | 5. Verify payment directly with Khalti (Server-to-Server Lookup)
+        |--------------------------------------------------------------------------
+        |
+        | Success MUST strictly be verified via API lookup. Never trust URL params
+        | for completing a payment.
+        |
+        */
         try {
             $verification = $this->khaltiPaymentService->verify($payment, $pidx);
-            $status = strtoupper((string) ($verification['status'] ?? ''));
+            $lookupStatus = strtoupper((string) ($verification['status'] ?? ''));
 
-            // Successful Completion
+            // Successful payment
             if ($verification['is_successful']) {
                 DB::transaction(function () use ($payment, $verification, $pidx) {
-                    // Lock the payment record for update to prevent race conditions
                     $lockedPayment = Payment::where('id', $payment->id)
-                                    ->lockForUpdate()
-                                    ->first();
+                        ->lockForUpdate()
+                        ->first();
 
                     if (!$lockedPayment) {
                         throw new \RuntimeException('Payment record could not be locked.');
                     }
 
-                    // If another request already completed it, don't process it again.
                     if ($lockedPayment->status === 'completed') {
                         return;
                     }
@@ -477,9 +521,8 @@ class PaymentController extends Controller
                         'raw_response' => $verification['raw_response'],
                     ]);
 
-                    // Confirm booking only after payment is successfully verified.
                     if ($lockedPayment->booking) {
-                        $lockedPayment->booking->update(['status' => 'confirmed', ]);
+                        $lockedPayment->booking->update(['status' => 'confirmed']);
                     }
                 });
 
@@ -488,44 +531,37 @@ class PaymentController extends Controller
                 );
             }
 
-            // Explicit Failures (Expired, Canceled, User Canceled)
-            if (in_array($status, ['EXPIRED', 'CANCELED', 'USER CANCELED', 'FAILED'])) {
+            // Secondary check: Server lookup reported explicit failure
+            if (in_array($lookupStatus, $failedStatuses)) {
                 DB::transaction(function () use ($payment, $verification) {
                     $lockedPayment = Payment::where('id', $payment->id)
-                                    ->lockForUpdate()
-                                    ->first();
+                        ->lockForUpdate()
+                        ->first();
 
-                if (!$lockedPayment) {
-                    return;
-                }
+                    if (!$lockedPayment || $lockedPayment->status === 'completed') {
+                        return;
+                    }
 
-                //Do not overwrite a completed payment.                
-                if ($lockedPayment->status === 'completed') {
-                    return;
-                }
-
-                $lockedPayment->update([
-                    'status' => 'failed',
-                    'raw_response' =>
-                        $verification['raw_response'],
-                ]);
-
-                //IMPORTANT: Do NOT cancel the booking here.
-                // The customer should be able to retry the payment.
-                 
-            });
+                    $lockedPayment->update([
+                        'status' => 'failed',
+                        'raw_response' => $verification['raw_response'] ?? null,
+                    ]);
+                });
 
                 return redirect(
                     "{$frontendUrl}/payment/failed?payment_reference="
                     . urlencode($payment->payment_reference)
                     . '&status='
-                    . urlencode($status)
+                    . urlencode($lookupStatus)
                 );
             }
 
-            // Pending / Initiated Fallback
+            // Fallback for Pending / Initiated / Unknown states
             return redirect(
-                "{$frontendUrl}/payment/pending?payment_reference=" . urlencode($payment->payment_reference) . '&status=' . urlencode($status)
+                "{$frontendUrl}/payment/pending?payment_reference="
+                . urlencode($payment->payment_reference)
+                . '&status='
+                . urlencode($lookupStatus)
             );
 
         } catch (\Throwable $exception) {
