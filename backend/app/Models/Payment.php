@@ -20,6 +20,7 @@ class Payment extends Model
         'status',
         'raw_response',
         'paid_at',
+        'expires_at',
     ];
 
     protected $casts = [
@@ -28,6 +29,7 @@ class Payment extends Model
         'exchange_rate' => 'decimal:6',
         'raw_response' => 'array',
         'paid_at' => 'datetime',
+        'expires_at' => 'datetime',
     ];
 
      /**
