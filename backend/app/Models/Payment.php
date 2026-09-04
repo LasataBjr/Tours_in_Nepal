@@ -17,6 +17,8 @@ class Payment extends Model
         'gateway_amount', 
         'gateway_currency', 
         'exchange_rate',
+        'base_exchange_rate',
+        'fx_buffer_percent',
         'status',
         'raw_response',
         'paid_at',
@@ -27,6 +29,8 @@ class Payment extends Model
         'amount' => 'decimal:2',
         'gateway_amount' => 'decimal:2', 
         'exchange_rate' => 'decimal:6',
+        'base_exchange_rate' => 'decimal:6',
+        'fx_buffer_percent' => 'decimal:2',
         'raw_response' => 'array',
         'paid_at' => 'datetime',
         'expires_at' => 'datetime',
@@ -38,5 +42,13 @@ class Payment extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    // Determine if the payment attempt has expired based on the current time and the expires_at timestamp.
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null
+            && $this->expires_at->isPast()
+            && $this->status !== 'completed';
     }
 }

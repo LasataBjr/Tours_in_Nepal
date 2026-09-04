@@ -71,8 +71,7 @@ class PaymentController extends Controller
             ], 404);
         }
 
-        /* A completed payment is terminal.
-         * Prevent creating another payment attempt if this booking already has a completed payment.*/
+        /* A completed payment is terminal. Prevent duplicate attempts. */
         $completedPaymentExists = Payment::where('booking_id', $booking->id)
             ->where('status', 'completed')
             ->exists();
@@ -84,124 +83,159 @@ class PaymentController extends Controller
             ], 409);
         }
 
-    try{
-        return DB::transaction(function () use ($request, $booking) {
+        /* Check for an existing unexpired active (pending) payment attempt */
+        $activePayment = $booking->payments()
+            ->where('status', 'pending')
+            ->where(function ($query) {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
+            ->latest('id')
+            ->first();
 
-            /*Internal payment reference.             
-             * This identifies OUR payment attempt. It is different from the gateway transaction ID.*/
-            $paymentReference = 'PAY-' . strtoupper(Str::random(4)) . '-' . $booking->booking_reference;
+        if ($activePayment) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An active payment attempt already exists for this booking.',
+                'payment' => $activePayment,
+            ], 409);
+        }
 
-            /*Create the financial ledger entry first.*/
-            //Original Booking Amount(Never Overwrite this Value)
-            $originalAmount = (float) $booking->total_amount;
-            $originalCurrency = strtoupper($booking->currency);
-            $gateway          = $request->input('gateway');
-            // Establish Default Gateway Parameters (Assuming no conversion is required)
-            $gatewayAmount = $originalAmount;
-            $gatewayCurrency = $originalCurrency;
-            $exchangeRateApplied = 1.000000;
+        try {
+            return DB::transaction(function () use ($request, $booking) {
 
-             // ORCHESTRATE REAL CURRENCY CONVERSION ONLY WHEN USING DOMESTIC CHANNELS (NPR only)
-            if (in_array($gateway, ['esewa', 'khalti']) && $originalCurrency !== 'NPR') {
-            // Triggers your explicit conversion business logic matrix
-                $conversionResult = $this->currencyConverter->convert($originalAmount, $originalCurrency, 'NPR');
-                $gatewayAmount = $conversionResult['converted_amount'];
-                $gatewayCurrency = $conversionResult['converted_currency'];
-                $exchangeRateApplied = $conversionResult['exchange_rate'];
-            }
-            //Create Payment Ledger
-            $payment = Payment::create([
-                'booking_id' => $booking->id,
-                'gateway' => $gateway,
-                'payment_reference' => $paymentReference,
-                'gateway_transaction_id' => null,
-                'amount' =>  $originalAmount,
-                'currency' =>  $originalCurrency,
-                'gateway_amount' => $gatewayAmount,      
-                'gateway_currency' => $gatewayCurrency,  
-                'exchange_rate' => $exchangeRateApplied,  // Split-second multiplier snapshot
-                'status' => 'pending',
-                'raw_response' => null,
-                'paid_at' => null,
-            ]);
+                /* Internal payment reference. */
+                $paymentReference = 'PAY-' . strtoupper(Str::random(4)) . '-' . $booking->booking_reference;
+                $gateway = $request->input('gateway');
 
-            /** Once a payment attempt exists, the booking enters the awaiting_payment state.*/
-            if ($booking->status !== 'awaiting_payment') {
-                $booking->update(['status' => 'awaiting_payment']);
-            }
+                // 1. Establish Commercial & Gateway Currencies
+                $amount = (float) $booking->total_amount;
+                $currency = strtoupper($booking->currency);
 
-            /* Gateway-specific initialization.
-             *IMPORTANT:
-             * Controller does not implement eSewa's cryptographic or API logic. That belongs inside the service.*/
-            switch ($payment->gateway) {
-                case 'esewa':
-                    $checkoutData = $this->esewaPaymentService->initiate(
-                        $payment,
-                        $request->input('success_url'),
-                        $request->input('cancel_url')
+                $gatewayCurrency = match ($gateway) {
+                    'esewa', 'khalti' => 'NPR',
+                    default => $currency,
+                };
+
+                // Default state assuming 1:1 same currency
+                $gatewayAmount = $amount;
+                $exchangeRate = 1.000000;
+                $baseExchangeRate = 1.000000;
+                $fxBufferPercent = 0.00;
+
+                // 2. Perform FX Conversion via CurrencyConversionService when currencies differ
+                if ($currency !== $gatewayCurrency) {
+                    $conversion = $this->currencyConversionService->convertForGateway(
+                        $amount,
+                        $currency,
+                        $gatewayCurrency
                     );
 
-                    return response()->json([
-                        'success' => true,
-                        'message' => 'eSewa payment checkout initialized successfully.',
-                        'data' => array_merge(
-                            [
-                                'payment_reference' => $payment->payment_reference,
-                                'gateway' => $payment->gateway,
-                                'original_amount' => (float)$payment->amount,
-                                'original_currency' => $payment->currency,
-                                'converted_gateway_amount' => (float)$payment->gateway_amount,
-                                'gateway_currency' => $payment->gateway_currency,
-                                'exchange_rate' => (float)$payment->exchange_rate
-                            ],
-                            $checkoutData),
-                    ], 201);
+                    $gatewayAmount = $conversion['converted'];
+                    $exchangeRate = $conversion['rate'];
+                    $baseExchangeRate = $conversion['base_rate'];
+                    $fxBufferPercent = $conversion['buffer_percent'];
+                }
 
-                case 'khalti':
-                    $checkoutData = $this->khaltiPaymentService->initiate(
-                        $payment,
-                        route('payments.khalti.callback')
-                    );
+                // 3. Create Payment Ledger with Full FX Audit Trail
+                $payment = Payment::create([
+                    'booking_id' => $booking->id,
+                    'gateway' => $gateway,
+                    'payment_reference' => $paymentReference,
+                    'gateway_transaction_id' => null,
 
-                    return response()->json([
-                        'success' => true,
-                        'message' => 'Khalti payment checkout initialized successfully.',
-                        'data'    => array_merge(
-                            [
-                                'payment_reference' => $payment->payment_reference,
-                                'gateway'           => $payment->gateway,
-                                'original_amount'   => (float) $payment->amount,
-                                'original_currency' => $payment->currency,
-                                'converted_gateway_amount' => (float) $payment->gateway_amount,
-                                'gateway_currency'  => $payment->gateway_currency,
-                                'exchange_rate'     => (float) $payment->exchange_rate,
-                            ],
-                            $checkoutData
-                        ),
-                    ], 201);
+                    // Original commercial amount
+                    'amount' => $amount,
+                    'currency' => $currency,
 
-                case 'stripe':
-                    /*Stripe service will be implemented later.*/
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Stripe payment gateway integration is not configured yet.',
-                    ], 501);
+                    // Amount actually sent to gateway
+                    'gateway_amount' => $gatewayAmount,
+                    'gateway_currency' => $gatewayCurrency,
 
-                default:
-                    /*This should never be reached because of
-                     * validation, but keeping a defensive boundary
-                     * is good practice.*/
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Unsupported payment gateway.',
-                    ], 422);
-            }
-        });
-    } catch (InvalidArgumentException $e) {
-            /*
-             * Currency conversion configuration errors
-             * should not become mysterious 500 errors.
-             */
+                    // FX audit information
+                    'base_exchange_rate' => $baseExchangeRate,
+                    'fx_buffer_percent' => $fxBufferPercent,
+                    'exchange_rate' => $exchangeRate,
+
+                    'status' => 'pending',
+                    'raw_response' => null,
+                    'paid_at' => null,
+
+                    'expires_at' => now()->addMinutes(
+                        (int) config('services.payments.attempt_expiry_minutes', 15)
+                    ),
+                ]);
+
+                /** Transition booking status to awaiting_payment */
+                if ($booking->status !== 'awaiting_payment') {
+                    $booking->update(['status' => 'awaiting_payment']);
+                }
+
+                /* Gateway-specific initialization */
+                switch ($payment->gateway) {
+                    case 'esewa':
+                        $checkoutData = $this->esewaPaymentService->initiate(
+                            $payment,
+                            $request->input('success_url'),
+                            $request->input('cancel_url')
+                        );
+
+                        return response()->json([
+                            'success' => true,
+                            'message' => 'eSewa payment checkout initialized successfully.',
+                            'data' => array_merge(
+                                [
+                                    'payment_reference' => $payment->payment_reference,
+                                    'gateway' => $payment->gateway,
+                                    'original_amount' => (float) $payment->amount,
+                                    'original_currency' => $payment->currency,
+                                    'converted_gateway_amount' => (float) $payment->gateway_amount,
+                                    'gateway_currency' => $payment->gateway_currency,
+                                    'base_exchange_rate' => (float) $payment->base_exchange_rate,
+                                    'fx_buffer_percent' => (float) $payment->fx_buffer_percent,
+                                    'exchange_rate' => (float) $payment->exchange_rate,
+                                ],
+                                $checkoutData
+                            ),
+                        ], 201);
+
+                    case 'khalti':
+                        $checkoutData = $this->khaltiPaymentService->initiate(
+                            $payment,
+                            route('payments.khalti.callback')
+                        );
+
+                        return response()->json([
+                            'success' => true,
+                            'message' => 'Khalti payment checkout initialized successfully.',
+                            'data' => array_merge(
+                                [
+                                    'payment_reference' => $payment->payment_reference,
+                                    'gateway' => $payment->gateway,
+                                    'original_amount' => (float) $payment->amount,
+                                    'original_currency' => $payment->currency,
+                                    'converted_gateway_amount' => (float) $payment->gateway_amount,
+                                    'gateway_currency' => $payment->gateway_currency,
+                                    'exchange_rate' => (float) $payment->exchange_rate,
+                                ],
+                                $checkoutData
+                            ),
+                        ], 201);
+
+                    case 'stripe':
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Stripe payment gateway integration is not configured yet.',
+                        ], 501);
+
+                    default:
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Unsupported payment gateway.',
+                        ], 422);
+                }
+            });
+        } catch (InvalidArgumentException $e) {
             Log::error(
                 'Payment currency conversion failed.',
                 [
@@ -214,8 +248,7 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' =>
-                    'Payment currency conversion is not available for this currency.',
+                'message' => 'Payment currency conversion is not available for this currency.',
             ], 422);
         }
     }

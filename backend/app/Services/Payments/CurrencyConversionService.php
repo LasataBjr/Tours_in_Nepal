@@ -53,6 +53,31 @@ class CurrencyConversionService
     }
 
     /**
+     * Convert an amount from one currency to another, applying a buffer percentage.
+     * This is useful for payment gateways where you want to account for potential
+     * fluctuations in exchange rates.
+     */
+
+    public function convertForGateway(float $amount, string $from, string $to): array {
+        $conversion = $this->convert($amount, $from, $to);
+
+        $bufferPercent = (float) config('services.currency.fx_buffer_percent', 1.0 );
+        $bufferMultiplier = 1 + ($bufferPercent / 100);
+        $baseRate = $conversion['exchange_rate'];
+        $adjustedRate = $baseRate * $bufferMultiplier;
+
+        return [
+            'original_amount' => $amount,
+            'from_currency' => strtoupper($from),
+            'to_currency' => strtoupper($to),
+            'rate' => round($adjustedRate, 6),
+            'converted' => round($amount * $adjustedRate, 2),
+            'base_rate' => round($baseRate, 6),
+            'buffer_percent' => $bufferPercent,
+        ];
+    }
+
+    /**
      * Determine the configured exchange rate for a currency pair.
      * MVP implementation:
      * USD -> NPR uses the value configured in config/services.php.

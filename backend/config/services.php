@@ -65,6 +65,7 @@ return [
         'base_url' => env('CURRENCY_API_BASE_URL', 'https://v6.exchangerate-api.com/v6'),
         'timeout'  => env('CURRENCY_API_TIMEOUT', 5), // HTTP timeout in seconds
         'cache_ttl_seconds' => env('CURRENCY_CACHE_TTL', 86400), // Cache rates for 24 hours
+        'fx_buffer_percent' => env('FX_BUFFER_PERCENT', 1.0),
         'rates' => [
             'USD_TO_NPR' => env('USD_TO_NPR_RATE', 150.00), // Fallback rate if API is unavailable
         ],
