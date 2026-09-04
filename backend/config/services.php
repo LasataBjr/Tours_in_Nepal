@@ -69,4 +69,9 @@ return [
             'USD_TO_NPR' => env('USD_TO_NPR_RATE', 150.00), // Fallback rate if API is unavailable
         ],
     ],
+
+    // Payment-related configuration for expiry time of payment attempts. This is used to determine how long a payment attempt remains valid before it expires.
+    'payments' => [
+        'attempt_expiry_minutes' => env('PAYMENT_ATTEMPT_EXPIRY_MINUTES', 15),
+    ],
 ];
