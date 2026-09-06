@@ -10,6 +10,7 @@ class Payment extends Model
      protected $fillable = [
         'booking_id',
         'gateway',
+        'payment_method',
         'payment_reference',
         'gateway_transaction_id',
         'amount',
