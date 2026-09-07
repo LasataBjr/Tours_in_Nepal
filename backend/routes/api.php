@@ -208,6 +208,9 @@ Route::prefix('v1')->group(function () {
     Route::get('/payments/khalti/callback', [PaymentController::class, 'khaltiCallback'])
             ->name('payments.khalti.callback');;
 
+    // Manual Payment Route
+    Route::post('/payments/manual', [PaymentController::class, 'createManualPayment']);
+
     //Offer Promotion
     Route::get('/offers', [OfferController::class, 'index']);
     Route::get('/offers/verify', [OfferController::class, 'verify']);

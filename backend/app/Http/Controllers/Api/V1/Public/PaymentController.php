@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Services\Payments\CurrencyConversionService;
 use App\Services\Payments\EsewaPaymentService;
 use App\Services\Payments\KhaltiPaymentService;
+use App\Services\Payments\ManualPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,8 @@ class PaymentController extends Controller
     public function __construct(
         private CurrencyConversionService $currencyConverter,
         private EsewaPaymentService $esewaPaymentService,
-        protected KhaltiPaymentService $khaltiPaymentService
+        protected KhaltiPaymentService $khaltiPaymentService,
+        protected ManualPaymentService $manualPaymentService,
     ) {
     }
 
@@ -610,4 +612,125 @@ class PaymentController extends Controller
             );
         }
     }
+
+    /**
+     * Create a manual payment attempt (Bank Transfer or Western Union).
+     * Accessible via: POST /api/v1/payments/manual
+     */
+    public function createManualPayment(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'booking_reference' => [
+                'required',
+                'string',
+                'exists:bookings,booking_reference',
+            ],
+            'payment_method' => [
+                'required',
+                'string',
+                'in:bank_transfer,western_union',
+            ],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Manual payment inputs are invalid.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $booking = Booking::where(
+            'booking_reference',
+            $request->input('booking_reference')
+        )->first();
+
+        if (!$booking) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Booking not found.',
+            ], 404);
+        }
+
+        try {
+            $paymentMethod = $request->input('payment_method');
+            $payment = $this->manualPaymentService->createPayment(
+                $booking,
+                $paymentMethod
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Manual payment request created successfully.',
+                'data' => [
+                    'payment_reference' => $payment->payment_reference,
+                    'booking_reference' => $booking->booking_reference,
+                    'payment_method' => $payment->payment_method,
+                    'gateway' => $payment->gateway,
+                    'amount' => (float) $payment->amount,
+                    'currency' => $payment->currency,
+                    'gateway_amount' => (float) $payment->gateway_amount,
+                    'gateway_currency' => $payment->gateway_currency,
+                    'exchange_rate' => (float) $payment->exchange_rate,
+                    'status' => $payment->status,
+                    'booking_status' => $booking->fresh()->status,
+                    
+                    // Instructions for frontend display
+                    'instructions' => $this->getPaymentInstructions(
+                        $paymentMethod,
+                        $payment->payment_reference,
+                        (float) $payment->amount,
+                        $payment->currency
+                    ),
+                ],
+            ], 201);
+
+        } catch (InvalidArgumentException $e) {
+            $status = str_contains($e->getMessage(), 'already') ? 409 : 400;
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], $status);
+
+        } catch (\Throwable $e) {
+            Log::error('Manual payment creation failed.', [
+                'booking_reference' => $request->input('booking_reference'),
+                'payment_method' => $request->input('payment_method'),
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to create manual payment request.',
+            ], 500);
+        }
+    }
+
+    /**
+     * Provide bank account / Western Union payout details for the client.
+     */
+    private function getPaymentInstructions(string $method, string $reference, float $amount, string $currency, ): array {            if ($method === 'bank_transfer') {
+        return [
+                'type' => 'bank_transfer',
+                'bank_name' => config('services.manual_payments.bank_name'),
+                'account_name' => config('services.manual_payments.account_name'),
+                'account_number' => config('services.manual_payments.account_number'),
+                'swift_code' => config('services.manual_payments.swift_code'),
+                'branch' => config('services.manual_payments.branch'),
+                'reference_to_include' => $reference,
+                'amount_to_wire' => "{$currency} {$amount}",
+            ];
+        }
+
+        return [
+            'type' => 'western_union',
+            'beneficiary_name' => config('services.manual_payments.wu_beneficiary'),
+            'country' => 'Nepal',
+            'city' => 'Kathmandu',
+            'reference_to_include' => $reference,
+            'amount_to_send' => "{$currency} {$amount}",
+            'required_fields_for_upload' => ['mtcn', 'sender_full_name', 'sender_country', 'proof_file'],
+        ];
+     }
 }
