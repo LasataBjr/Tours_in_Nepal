@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Payment extends Model
 {
@@ -60,5 +61,13 @@ class Payment extends Model
             MediaAttachment::class,
             'attachable'
         );
+    }
+
+    /**
+     * Manual payment information for bank transfer or Western Union.
+     */
+    public function manualPaymentDetail(): HasOne
+    {
+        return $this->hasOne(ManualPaymentDetail::class);
     }
 }
