@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Payment extends Model
 {
@@ -51,5 +52,13 @@ class Payment extends Model
         return $this->expires_at !== null
             && $this->expires_at->isPast()
             && $this->status !== 'completed';
+    }
+
+    public function mediaAttachments(): MorphMany
+    {
+        return $this->morphMany(
+            MediaAttachment::class,
+            'attachable'
+        );
     }
 }
