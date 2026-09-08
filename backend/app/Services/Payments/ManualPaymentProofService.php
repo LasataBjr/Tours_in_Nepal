@@ -93,7 +93,7 @@ class ManualPaymentProofService
             'file_name' => $proofFile->getClientOriginalName(),
             'file_path' => $path,
             'disk' => $disk,
-            'mime_type' => $proofFile->getClientMimeType(),
+            'mime_type' => $proofFile->getMimeType(),
             'file_size' => $proofFile->getSize(),
             'alt_text' => 'Manual payment proof',
             'caption' => 'Payment proof for ' . $payment->payment_reference,

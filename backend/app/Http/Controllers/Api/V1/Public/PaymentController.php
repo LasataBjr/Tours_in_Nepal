@@ -9,13 +9,17 @@ use App\Services\Payments\CurrencyConversionService;
 use App\Services\Payments\EsewaPaymentService;
 use App\Services\Payments\KhaltiPaymentService;
 use App\Services\Payments\ManualPaymentService;
+use App\Services\Payments\ManualPaymentProofService;
+use App\Http\Requests\SubmitManualPaymentProofRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Throwable;
 
 class PaymentController extends Controller
 {
@@ -24,6 +28,7 @@ class PaymentController extends Controller
         private EsewaPaymentService $esewaPaymentService,
         protected KhaltiPaymentService $khaltiPaymentService,
         protected ManualPaymentService $manualPaymentService,
+        protected ManualPaymentProofService $manualPaymentProofService,
     ) {
     }
 
@@ -44,6 +49,7 @@ class PaymentController extends Controller
      *      ↓
      * Return checkout/redirect data
      */
+    
     public function initiate(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -732,5 +738,95 @@ class PaymentController extends Controller
             'amount_to_send' => "{$currency} {$amount}",
             'required_fields_for_upload' => ['mtcn', 'sender_full_name', 'sender_country', 'proof_file'],
         ];
-     }
+    }
+
+    /**
+     * Submit manual payment proof receipt and payment details.
+     *
+     * POST /api/v1/payments/manual/proof
+     */
+    public function submitManualPaymentProof(SubmitManualPaymentProofRequest $request): JsonResponse
+    {
+        $payment = Payment::where(
+            'payment_reference', $request->input('payment_reference')
+        )->firstOrFail();
+
+        if (!$payment) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Payment not found.',
+            ], 404);
+        }
+
+        try {
+            $details = [
+                'transfer_reference' => $request->input('transfer_reference'),
+                'mtcn' => $request->input('mtcn'),
+                'sender_full_name' => $request->input('sender_full_name'),
+                'sender_country' => $request->input('sender_country'),
+            ];
+
+            $manualDetails = $this->manualPaymentProofService->submitProof($payment, $details, $request->file('proof_file'));
+            $payment->refresh();
+            $payment->load(['manualPaymentDetail', 'mediaAttachments.media',]);
+            $proofAttachment = $payment->mediaAttachments
+                                ->where('collection', 'payment_proof')
+                                ->sortByDesc('id')
+                                ->first();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Payment proof submitted successfully.',
+                'data' => [
+                    'payment_reference' => $payment->payment_reference,
+                    'payment_method' => $payment->payment_method,
+                    'amount' => (float) $payment->amount,
+                    'currency' => $payment->currency,
+                    'status' => $payment->status,
+                    'manual_payment_details' => [
+                        'transfer_reference' => $manualDetails->transfer_reference,
+                        'mtcn' => $manualDetails->mtcn,
+                        'sender_full_name' => $manualDetails->sender_full_name,
+                        'sender_country' => $manualDetails->sender_country,
+                    ],
+
+                    'proof' => $proofAttachment
+                        ? [
+                            'file_name' => $proofAttachment->media->file_name,
+                            'mime_type' => $proofAttachment->media->mime_type,
+                            'file_size' => $proofAttachment->media->file_size,
+                            'url' => Storage::disk(
+                                        $proofAttachment->media->disk
+                                    )->url(
+                                        $proofAttachment->media->file_path
+                                    ),
+                        ]
+                        : null,
+                ],
+            ], 201);
+
+        } catch (InvalidArgumentException $e) {
+
+            $status = str_contains(strtolower($e->getMessage()), 'already') ? 409 : 400;
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], $status);
+
+        } catch (Throwable $e) {
+
+            \Log::error(
+                'Manual payment proof submission failed.',
+                [
+                    'payment_reference' => $request->input('payment_reference'),
+                    'error' => $e->getMessage(),
+                ]
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to submit payment proof.',
+            ], 500);
+        }
+    }
 }

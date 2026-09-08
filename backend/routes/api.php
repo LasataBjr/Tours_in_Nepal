@@ -210,7 +210,7 @@ Route::prefix('v1')->group(function () {
 
     // Manual Payment Route
     Route::post('/payments/manual', [PaymentController::class, 'createManualPayment']);
-    Route::post('payments/manual/proof', [PaymentController::class, 'submitManualProof']);
+    Route::post('payments/manual/proof', [PaymentController::class, 'submitManualPaymentProof']);
 
     //Offer Promotion
     Route::get('/offers', [OfferController::class, 'index']);
