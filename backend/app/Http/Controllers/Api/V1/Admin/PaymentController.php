@@ -9,10 +9,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
-
+use App\Services\Payments\ManualPaymentVerificationService;
+use InvalidArgumentException;
+use Throwable;
 
 class PaymentController extends Controller
 {
+    public function __construct(
+        protected ManualPaymentVerificationService $manualPaymentVerificationService,
+    ) {
+    }
+
     /**
      * Display a comprehensive paginated listing of all payment attempts for the admin audit grid.
      * Accessible via: GET /api/v1/admin/payments
@@ -262,6 +269,128 @@ class PaymentController extends Controller
                     'booking_status' => $payment->booking ? $payment->booking->status : null
                 ]], 200);
         });        
+    }
+
+    // Approve a manual payment transaction
+    public function approveManualPayment(int $id): JsonResponse
+    {
+        $payment = Payment::find($id);
+
+        if (!$payment) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Payment transaction record not found.',
+            ], 404);
+        }
+
+        try {
+            $payment = $this->manualPaymentVerificationService->approve($payment);
+
+            // Reload essential relationships to ensure refreshed fields are attached
+            $payment->load(['booking', 'manualPaymentDetail',]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Manual payment approved successfully.',
+                'data' => [
+                    'payment_id' => $payment->id,
+                    'payment_reference' => $payment->payment_reference,
+                    'payment_method' => $payment->payment_method,
+                    'status' => $payment->status,
+                    'paid_at' => $payment->paid_at ? $payment->paid_at->toDateTimeString() : null,
+                    'booking' => $payment->booking ? [
+                        'id' => $payment->booking->id,
+                        'reference' => $payment->booking->booking_reference,
+                        'status' => $payment->booking->status,
+                    ] : null,
+                    'manual_payment_details' => $payment->manualPaymentDetail ? [
+                        'transfer_reference' => $payment->manualPaymentDetail->transfer_reference,
+                        'mtcn' => $payment->manualPaymentDetail->mtcn,
+                        'sender_full_name' => $payment->manualPaymentDetail->sender_full_name,
+                        'sender_country' => $payment->manualPaymentDetail->sender_country,
+                    ] : null,
+                ],
+            ], 200);
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 400);
+        } catch (Throwable $e) {
+            Log::error('Manual payment approval failed.', [
+                'payment_id' => $id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to approve manual payment due to a server error.',
+            ], 500);
+        }
+    }
+
+    // Reject a manual payment transaction
+    public function rejectManualPayment(Request $request, int $id): JsonResponse
+    {
+        $request->validate([
+            'reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $payment = Payment::find($id);
+
+        if (!$payment) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Payment transaction record not found.',
+            ], 404);
+        }
+
+        try {
+            $payment = $this->manualPaymentVerificationService->reject(
+                $payment,
+                $request->input('reason')
+            );
+
+            // Reload essential relationships to ensure refreshed fields are attached
+            $payment->load(['booking', 'manualPaymentDetail',]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Manual payment rejected successfully.',
+                'data' => [
+                    'payment_id' => $payment->id,
+                    'payment_reference' => $payment->payment_reference,
+                    'payment_method' => $payment->payment_method,
+                    'status' => $payment->status,
+                    'booking' => $payment->booking ? [
+                        'id' => $payment->booking->id,
+                        'reference' => $payment->booking->booking_reference,
+                        'status' => $payment->booking->status,
+                    ] : null,
+                    'manual_payment_details' => $payment->manualPaymentDetail ? [
+                        'transfer_reference' => $payment->manualPaymentDetail->transfer_reference,
+                        'mtcn' => $payment->manualPaymentDetail->mtcn,
+                        'sender_full_name' => $payment->manualPaymentDetail->sender_full_name,
+                        'sender_country' => $payment->manualPaymentDetail->sender_country,
+                    ] : null,
+                ],
+            ], 200);
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 400);
+        } catch (Throwable $e) {
+            Log::error('Manual payment rejection failed.', [
+                'payment_id' => $id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to reject manual payment due to a server error.',
+            ], 500);
+        }
     }
 }
 

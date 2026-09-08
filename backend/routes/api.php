@@ -136,6 +136,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/payments', [AdminPaymentController::class, 'index']);
             Route::get('/payments/{id}', [AdminPaymentController::class, 'show']);
             Route::patch('/payments/{id}/status', [AdminPaymentController::class, 'updateStatus']); // Super Admin Override Gateway
+            Route::patch('/payments/{id}/approve-manual', [AdminPaymentController::class, 'approveManualPayment']); // Approve a manual payment transaction
+            Route::patch('/payments/{id}/reject-manual', [AdminPaymentController::class, 'rejectManualPayment']);
 
              // Secure Administrative Advanced Custom Fields (ACF) Engine Layer Channel
             Route::get('/custom-fields', [AdminCustomFieldController::class, 'index']);
