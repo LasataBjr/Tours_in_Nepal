@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
+
 class PaymentController extends Controller
 {
     /**
@@ -99,16 +100,23 @@ class PaymentController extends Controller
     public function show(int $id): JsonResponse
     {
         $payment = Payment::with([
-            'booking:id,booking_reference,customer_id,status,total_amount,currency,created_at',
+            'booking:id,package_id,booking_reference,customer_id,status,total_amount,currency,created_at',
             'booking.customer:id,first_name,last_name,email,phone',
-            'booking.package:id,title,slug'
+            'booking.package:id,title,slug',
+            'manualPaymentDetail',
+            'mediaAttachments.media',
         ])->find($id);
 
         if (!$payment) {
             return response()->json(['success' => false, 'message' => 'Payment transaction record not found.'], 404);
         }
 
-        // RECONCILED FIX 5: Explicit response data transformation map
+        $proofAttachment = $payment->mediaAttachments
+                        ->where('collection', 'payment_proof')
+                        ->sortByDesc('id')
+                        ->first();
+
+        // Explicit response data transformation map
         return response()->json([
             'success' => true,
             'data' => [
@@ -118,10 +126,12 @@ class PaymentController extends Controller
                 'gateway' => $payment->gateway,
                 'amount' => (float) $payment->amount,
                 'currency' => $payment->currency,
-                'status' => $payment->status,
+                'gateway_amount' => $payment->gateway_amount !== null ? (float) $payment->gateway_amount : null,
+                'gateway_currency' => $payment->gateway_currency,
+                'exchange_rate' => $payment->exchange_rate !== null ? (float) $payment->exchange_rate : null,
+                'status' => $payment->status,                
                 'paid_at' => $payment->paid_at ? $payment->paid_at->toDateTimeString() : null,
-                'created_at' => $payment->created_at->toDateTimeString(),
-                'raw_response' => $payment->raw_response, // Intentionally kept for engineering debugging tabs
+                'created_at' => $payment->created_at->toDateTimeString(),                
                 'booking' => $payment->booking ? [
                     'id' => $payment->booking->id,
                     'reference' => $payment->booking->booking_reference,
@@ -141,6 +151,24 @@ class PaymentController extends Controller
                         'phone' => $payment->booking->customer->phone,
                     ] : null,
                 ] : null,
+
+                'manual_payment_details' => $payment->manualPaymentDetail ? [
+                    'transfer_reference' => $payment->manualPaymentDetail->transfer_reference,
+                    'mtcn' => $payment->manualPaymentDetail->mtcn,
+                    'sender_full_name' => $payment->manualPaymentDetail->sender_full_name,
+                    'sender_country' => $payment->manualPaymentDetail->sender_country,
+                ] : null,
+
+                'proof' => $proofAttachment && $proofAttachment->media
+                    ? [
+                        'file_name' => $proofAttachment->media->file_name,
+                        'mime_type' => $proofAttachment->media->mime_type,
+                        'file_size' => $proofAttachment->media->file_size,
+                        'url' => $proofAttachment->media->url,
+                    ]
+                    : null,
+
+                'raw_response' => $payment->raw_response,  // Intentionally kept for engineering debugging tabs
             ]
         ], 200);
     }
