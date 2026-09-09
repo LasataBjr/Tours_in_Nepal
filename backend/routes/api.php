@@ -116,6 +116,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/bookings/{id}', [AdminBookingController::class, 'show']);
             Route::post('/bookings', [AdminBookingController::class, 'store']); // Admin-side booking initialization gate
             Route::patch('/bookings/{id}/status', [AdminBookingController::class, 'updateStatus']); // State lane switch driver
+            Route::get('/bookings/{id}/payments', [AdminBookingController::class, 'payments']);
 
             // Secure Administrative CRM Custom Trip Inquiry Channel 
             Route::get('/custom-trip-inquiries', [AdminInquiryController::class, 'index']);

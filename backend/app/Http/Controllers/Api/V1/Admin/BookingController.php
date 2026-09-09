@@ -190,6 +190,107 @@ class BookingController extends Controller
     }
 
     /**
+     * Display payment history for a booking.
+     *
+     * GET /api/v1/admin/bookings/{id}/payments
+     */
+    public function payments(int $id): JsonResponse
+    {
+        $booking = Booking::with([
+            'customer:id,first_name,last_name,email,phone',
+            'package:id,title,slug',
+        ])->find($id);
+
+        if (!$booking) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Booking record not found.',
+            ], 404);
+        }
+
+        $payments = $booking->payments()
+            ->with([
+                'verifiedBy:id,name,email,role',
+                'manualPaymentDetail',
+                'mediaAttachments.media',
+            ])
+            ->latest('created_at')
+            ->get();
+
+        $totalPaidAmount = (float) $payments->where('status', 'completed')->sum('amount');
+
+        $paymentHistory = $payments->map(function ($payment) {
+            $proofAttachment = $payment->mediaAttachments
+                ->where('collection', 'payment_proof')
+                ->first();
+
+            return [
+                'id'                     => $payment->id,
+                'gateway'                => $payment->gateway,
+                'payment_method'         => $payment->payment_method,
+                'payment_reference'      => $payment->payment_reference,
+                'gateway_transaction_id' => $payment->gateway_transaction_id,
+                'amount'                 => (float) $payment->amount,
+                'currency'               => $payment->currency,
+                'gateway_amount'         => $payment->gateway_amount !== null ? (float) $payment->gateway_amount : null,
+                'gateway_currency'       => $payment->gateway_currency,
+                'exchange_rate'          => $payment->exchange_rate !== null ? (float) $payment->exchange_rate : null,
+                'status'                 => $payment->status,
+                'paid_at'                => $payment->paid_at?->toDateTimeString(),
+                'verified_at'            => $payment->verified_at?->toDateTimeString(),
+                'rejection_reason'       => $payment->rejection_reason,
+                'verified_by'            => $payment->verifiedBy ? [
+                    'id'    => $payment->verifiedBy->id,
+                    'name'  => $payment->verifiedBy->name,
+                    'email' => $payment->verifiedBy->email,
+                    'role'  => $payment->verifiedBy->role,
+                ] : null,
+                'manual_payment_detail'  => $payment->manualPaymentDetail ? [
+                    'transfer_reference' => $payment->manualPaymentDetail->transfer_reference,
+                    'mtcn'               => $payment->manualPaymentDetail->mtcn,
+                    'sender_full_name'   => $payment->manualPaymentDetail->sender_full_name,
+                    'sender_country'     => $payment->manualPaymentDetail->sender_country,
+                ] : null,
+                'proof'                  => ($proofAttachment && $proofAttachment->media) ? [
+                    'id'        => $proofAttachment->media->id,
+                    'file_name' => $proofAttachment->media->file_name,
+                    'url'       => $proofAttachment->media->url,
+                ] : null,
+                'created_at'             => $payment->created_at?->toDateTimeString(),
+                'updated_at'             => $payment->updated_at?->toDateTimeString(),
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'booking' => [
+                    'id'                => $booking->id,
+                    'booking_reference' => $booking->booking_reference,
+                    'status'            => $booking->status,
+                    'total_amount'      => (float) $booking->total_amount,
+                    'total_paid_amount' => $totalPaidAmount,
+                    'is_fully_paid'     => $totalPaidAmount >= (float) $booking->total_amount,
+                    'currency'          => $booking->currency,
+                    'customer'          => $booking->customer ? [
+                        'id'    => $booking->customer->id,
+                        'name'  => trim($booking->customer->first_name . ' ' . $booking->customer->last_name),
+                        'email' => $booking->customer->email,
+                        'phone' => $booking->customer->phone,
+                    ] : null,
+                    'package'           => $booking->package ? [
+                        'id'    => $booking->package->id,
+                        'title' => $booking->package->title,
+                        'slug'  => $booking->package->slug,
+                    ] : null,
+                ],
+                'payment_count' => $paymentHistory->count(),
+                'payments'      => $paymentHistory,
+            ],
+        ]);
+    }
+
+    /**
      * Create a booking manually from the Admin Panel.
      *
      * POST /api/v1/admin/bookings
@@ -760,10 +861,7 @@ class BookingController extends Controller
      *
      * PATCH /api/v1/admin/bookings/{id}/status
      */
-    public function updateStatus(
-        Request $request,
-        int $id
-    ): JsonResponse {
+    public function updateStatus(Request $request, int $id): JsonResponse {
         $booking = Booking::find($id);
 
         if (!$booking) {
@@ -860,9 +958,7 @@ class BookingController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $booking->update([
-            'status' => $newStatus,
-        ]);
+        $booking->update(['status' => $newStatus]);
 
         /*
         |--------------------------------------------------------------------------
@@ -880,14 +976,9 @@ class BookingController extends Controller
                 "Booking status updated successfully from {$currentStatus} to {$newStatus}.",
 
             'data' => [
-                'id' =>
-                    $booking->id,
-
-                'booking_reference' =>
-                    $booking->booking_reference,
-
-                'status' =>
-                    $booking->status,
+                'id' => $booking->id,
+                'booking_reference' => $booking->booking_reference,
+                'status' => $booking->status,
             ],
         ]);
     }
