@@ -272,7 +272,7 @@ class PaymentController extends Controller
     }
 
     // Approve a manual payment transaction
-    public function approveManualPayment(int $id): JsonResponse
+    public function approveManualPayment(Request $request, int $id): JsonResponse
     {
         $payment = Payment::find($id);
 
@@ -284,7 +284,7 @@ class PaymentController extends Controller
         }
 
         try {
-            $payment = $this->manualPaymentVerificationService->approve($payment);
+            $payment = $this->manualPaymentVerificationService->approve($payment,  $request->user()->id);
 
             // Reload essential relationships to ensure refreshed fields are attached
             $payment->load(['booking', 'manualPaymentDetail',]);
@@ -298,6 +298,8 @@ class PaymentController extends Controller
                     'payment_method' => $payment->payment_method,
                     'status' => $payment->status,
                     'paid_at' => $payment->paid_at ? $payment->paid_at->toDateTimeString() : null,
+                    'verified_by' => $payment->verified_by,
+                    'verified_at' => $payment->verified_at ? $payment->verified_at->toDateTimeString() : null,
                     'booking' => $payment->booking ? [
                         'id' => $payment->booking->id,
                         'reference' => $payment->booking->booking_reference,
@@ -348,6 +350,7 @@ class PaymentController extends Controller
         try {
             $payment = $this->manualPaymentVerificationService->reject(
                 $payment,
+                $request->user()->id,
                 $request->input('reason')
             );
 
@@ -362,6 +365,8 @@ class PaymentController extends Controller
                     'payment_reference' => $payment->payment_reference,
                     'payment_method' => $payment->payment_method,
                     'status' => $payment->status,
+                    'verified_by' => $payment->verified_by,
+                    'verified_at' => $payment->verified_at ? $payment->verified_at->toDateTimeString() : null,
                     'booking' => $payment->booking ? [
                         'id' => $payment->booking->id,
                         'reference' => $payment->booking->booking_reference,

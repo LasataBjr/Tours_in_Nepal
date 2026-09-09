@@ -13,9 +13,9 @@ class ManualPaymentVerificationService
      * Approve a manual payment transaction.
      * Transitions: Payment (awaiting_verification -> completed), Booking (* -> confirmed)
      */
-    public function approve(Payment $payment): Payment
+    public function approve(Payment $payment, int $verifiedBy): Payment
     {
-        return DB::transaction(function () use ($payment) {
+        return DB::transaction(function () use ($payment, $verifiedBy) {
             $lockedPayment = Payment::where('id', $payment->id)
                             ->lockForUpdate() // Lock the payment record to prevent concurrent modifications
                             ->first();
@@ -45,13 +45,16 @@ class ManualPaymentVerificationService
             $lockedPayment->update([
                 'status'  => 'completed',
                 'paid_at' => now(),
+                'verified_by' => $verifiedBy,
+                'verified_at' => now(),
+                'rejection_reason' => null,
             ]);
 
             $booking->update([
                 'status' => 'confirmed',
             ]);
 
-            return $lockedPayment->fresh(['booking', 'manualPaymentDetail']);
+            return $lockedPayment->fresh();
         });
     }
 
@@ -59,9 +62,9 @@ class ManualPaymentVerificationService
      * Reject a manual payment transaction.
      * Transitions: Payment (awaiting_verification -> failed), Booking (* -> awaiting_payment)
      */
-    public function reject(Payment $payment, ?string $reason = null): Payment // ?string $reason = null ---> parameter added to allow optional rejection reason
+    public function reject(Payment $payment, int $verifiedBy, ?string $reason = null): Payment // ?string $reason = null ---> parameter added to allow optional rejection reason
     {
-        return DB::transaction(function () use ($payment) {
+        return DB::transaction(function () use ($payment, $verifiedBy, $reason) {
             $lockedPayment = Payment::where('id', $payment->id)
                 ->lockForUpdate()
                 ->first();
@@ -86,6 +89,10 @@ class ManualPaymentVerificationService
 
             $lockedPayment->update([
                 'status' => 'failed',
+                'verified_by' => $verifiedBy,
+                'verified_at' => now(),
+                'rejection_reason' => $reason,
+
             ]);
 
             if ($booking->status !== 'awaiting_payment') {
@@ -94,7 +101,7 @@ class ManualPaymentVerificationService
                 ]);
             }
 
-            return $lockedPayment->fresh(['booking', 'manualPaymentDetail']);
+            return $lockedPayment->fresh();
         });
     }
 

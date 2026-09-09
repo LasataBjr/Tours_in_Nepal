@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -23,8 +24,11 @@ class Payment extends Model
         'base_exchange_rate',
         'fx_buffer_percent',
         'status',
-        'raw_response',
         'paid_at',
+        'verified_by',
+        'verified_at',
+        'rejection_reason',
+        'raw_response',        
         'expires_at',
     ];
 
@@ -36,6 +40,7 @@ class Payment extends Model
         'fx_buffer_percent' => 'decimal:2',
         'raw_response' => 'array',
         'paid_at' => 'datetime',
+        'verified_at' => 'datetime',
         'expires_at' => 'datetime',
     ];
 
@@ -69,5 +74,11 @@ class Payment extends Model
     public function manualPaymentDetail(): HasOne
     {
         return $this->hasOne(ManualPaymentDetail::class);
+    }
+
+    // Link to the user who verified the payment, if applicable.
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
     }
 }
