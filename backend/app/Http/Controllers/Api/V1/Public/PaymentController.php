@@ -153,6 +153,7 @@ class PaymentController extends Controller
                 $payment = Payment::create([
                     'booking_id' => $booking->id,
                     'gateway' => $gateway,
+                    'payment_method' => $gateway,
                     'payment_reference' => $paymentReference,
                     'gateway_transaction_id' => null,
 

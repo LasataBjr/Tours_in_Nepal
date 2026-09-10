@@ -7,7 +7,7 @@ import api from "../../lib/axios";
 export default function CheckoutPage() {
     // Temporary booking reference for Step 8 testing. 
     // Later this will come from the actual booking flow. 
-    const bookingReference = "TNP-20260824-VBAEXW";
+    const bookingReference = "TNP-TEST-ESEWA-RETRY-001";
 
     const [paymentData, setPaymentData] = useState(null);
     const [loading, setLoading] = useState(false);
