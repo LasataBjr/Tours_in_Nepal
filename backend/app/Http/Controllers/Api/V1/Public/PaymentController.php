@@ -10,6 +10,7 @@ use App\Services\Payments\EsewaPaymentService;
 use App\Services\Payments\KhaltiPaymentService;
 use App\Services\Payments\ManualPaymentService;
 use App\Services\Payments\ManualPaymentProofService;
+use App\Services\Payments\PaymentAttemptService;
 use App\Http\Requests\SubmitManualPaymentProofRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,11 +25,12 @@ use Throwable;
 class PaymentController extends Controller
 {
     public function __construct(
-        private CurrencyConversionService $currencyConverter,
-        private EsewaPaymentService $esewaPaymentService,
+        protected CurrencyConversionService $currencyConverter,
+        protected EsewaPaymentService $esewaPaymentService,
         protected KhaltiPaymentService $khaltiPaymentService,
         protected ManualPaymentService $manualPaymentService,
         protected ManualPaymentProofService $manualPaymentProofService,
+        protected PaymentAttemptService $paymentAttemptService
     ) {
     }
 
@@ -78,6 +80,8 @@ class PaymentController extends Controller
                 'message' => 'Active booking record not found or payment has already been processed.',
             ], 404);
         }
+        // Centralized check for completed or active payment attempts
+        $this->paymentAttemptService ->ensureCanCreateAttempt($booking);
 
         /* A completed payment is terminal. Prevent duplicate attempts. */
         $completedPaymentExists = Payment::where('booking_id', $booking->id)
@@ -133,7 +137,7 @@ class PaymentController extends Controller
 
                 // 2. Perform FX Conversion via CurrencyConversionService when currencies differ
                 if ($currency !== $gatewayCurrency) {
-                    $conversion = $this->currencyConversionService->convertForGateway(
+                    $conversion = $this->currencyConverter->convertForGateway(
                         $amount,
                         $currency,
                         $gatewayCurrency
