@@ -37,6 +37,7 @@ function App() {
         {/* Callback placeholders for Steps 9 & 10 */}
         <Route path="/payment/success" element={<PaymentSuccess />} />
         <Route path="/payment/cancel" element={<div className="p-8 font-bold text-amber-600">Payment Cancelled</div>} />
+        <Route path="/payment/failed" element={<PaymentCancel />} />
       </Routes>
     </BrowserRouter>
   );
