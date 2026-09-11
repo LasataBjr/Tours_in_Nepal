@@ -12,7 +12,6 @@ class EsewaPaymentService
 {
     /**
      * Initialize an eSewa ePay V2 payment.
-     * Returns the payload required by the frontend/React form to submit to eSewa.
      */
     public function initiate(Payment $payment, string $successUrl, string $cancelUrl): array 
     {
@@ -36,33 +35,38 @@ class EsewaPaymentService
         }
 
         $transactionUuid = $payment->payment_reference;
+        // eSewa recommends string formatting without trailing zeros if integer, or standard 2 decimal places.
+        // number_format with 2 decimals is fine as long as the form data matches it exactly.
         $totalAmount = number_format((float) $payment->gateway_amount, 2, '.', '');
         $signedFieldNames = 'total_amount,transaction_uuid,product_code';
 
-        $signature = $this->generateSignature($totalAmount, $transactionUuid, $productCode);
+        $signature = $this->generateSignature([
+            'total_amount'     => $totalAmount,
+            'transaction_uuid' => $transactionUuid,
+            'product_code'     => $productCode,
+        ]);
 
         return [
             'payment_url' => $paymentUrl,
             'form_data' => [
-                'amount' => $totalAmount,
-                'tax_amount' => '0',
-                'total_amount' => $totalAmount,
-                'transaction_uuid' => $transactionUuid,
-                'product_code' => $productCode,
-                'product_service_charge' => '0',
+                'amount'                  => $totalAmount,
+                'tax_amount'              => '0',
+                'total_amount'            => $totalAmount,
+                'transaction_uuid'        => $transactionUuid,
+                'product_code'            => $productCode,
+                'product_service_charge'  => '0',
                 'product_delivery_charge' => '0',
-                'success_url' => $successUrl,
-                'failure_url' => $cancelUrl,
-                'signed_field_names' => $signedFieldNames,
-                'signature' => $signature,
+                'success_url'             => $successUrl,
+                'failure_url'             => $cancelUrl,
+                'signed_field_names'      => $signedFieldNames,
+                'signature'               => $signature,
             ],
-            // Contextual parameters for client application rendering
             'payment_reference' => $payment->payment_reference,
-            'gateway_currency' => $payment->gateway_currency,
-            'gateway_amount' => (float) $payment->gateway_amount,
-            'original_amount' => (float) $payment->amount,
+            'gateway_currency'  => $payment->gateway_currency,
+            'gateway_amount'    => (float) $payment->gateway_amount,
+            'original_amount'   => (float) $payment->amount,
             'original_currency' => $payment->currency,
-            'exchange_rate' => $payment->exchange_rate ? (float) $payment->exchange_rate : null,
+            'exchange_rate'     => $payment->exchange_rate ? (float) $payment->exchange_rate : null,
         ];
     }
 
@@ -71,18 +75,18 @@ class EsewaPaymentService
      */
     public function verify(Request $request, Payment $payment): bool 
     {
-        // Guard against expired attempts
         if ($payment->isExpired()) {
             Log::warning('eSewa verification attempted on expired payment.', ['payment_id' => $payment->id]);
             return false;
         }
 
-        if (!$request->has('data')) {
+        $encodedData = $request->input('data');
+        if (!$encodedData) {
+            Log::warning('eSewa callback missing data parameter.', ['payment_id' => $payment->id]);
             return false;
         }
 
-        // Base64 Decode Payload
-        $decodedJson = base64_decode($request->input('data'), true);
+        $decodedJson = base64_decode($encodedData, true);
         if ($decodedJson === false) {
             Log::warning('eSewa callback Base64 decoding failed.', ['payment_id' => $payment->id]);
             return false;
@@ -94,14 +98,11 @@ class EsewaPaymentService
             return false;
         }
 
-        // Save raw response into Payment model array cast column
-        $payment->raw_response = $payload;
-
-        $status = $payload['status'] ?? null;
+        $status          = $payload['status'] ?? null;
         $transactionUuid = $payload['transaction_uuid'] ?? null;
         $transactionCode = $payload['transaction_code'] ?? null;
-        $totalAmount = $payload['total_amount'] ?? null;
-        $signature = $payload['signature'] ?? null;
+        $totalAmount     = $payload['total_amount'] ?? null;
+        $signature       = $payload['signature'] ?? null;
 
         if (!$status || !$transactionUuid || !$transactionCode || $totalAmount === null || !$signature) {
             Log::warning('eSewa callback missing required fields.', ['payment_id' => $payment->id]);
@@ -112,32 +113,32 @@ class EsewaPaymentService
         if (!hash_equals((string) $payment->payment_reference, (string) $transactionUuid)) {
             Log::warning('eSewa transaction UUID mismatch.', [
                 'payment_id' => $payment->id,
-                'expected' => $payment->payment_reference,
-                'received' => $transactionUuid,
+                'expected'   => $payment->payment_reference,
+                'received'   => $transactionUuid,
             ]);
             return false;
         }
 
         // Validate Gateway Amount
         $expectedAmount = number_format((float) $payment->gateway_amount, 2, '.', '');
-        $receivedAmount = number_format((float) $totalAmount, 2, '.', '');
+        $receivedAmount = number_format((float) str_replace(',', '', (string)$totalAmount), 2, '.', '');
 
         if (!hash_equals($expectedAmount, $receivedAmount)) {
             Log::warning('eSewa amount mismatch.', [
                 'payment_id' => $payment->id,
-                'expected' => $expectedAmount,
-                'received' => $receivedAmount,
+                'expected'   => $expectedAmount,
+                'received'   => $receivedAmount,
             ]);
             return false;
         }
 
-        // Verify Cryptographic Signature
+        // Verify Cryptographic Signature from Callback Payload
         if (!$this->verifyCallbackSignature($payload)) {
             Log::warning('eSewa callback signature verification failed.', ['payment_id' => $payment->id]);
             return false;
         }
 
-        // Query eSewa Status Enquiry API directly
+        // Double check via eSewa Status Enquiry API
         $gatewayStatus = $this->checkTransactionStatus($payment, $transactionUuid);
 
         if (strtoupper($gatewayStatus['status'] ?? '') !== 'COMPLETE') {
@@ -148,7 +149,7 @@ class EsewaPaymentService
             return false;
         }
 
-        // 7. Update Model Attributes
+        // Update Model State
         $referenceId = $gatewayStatus['refId'] ?? $transactionCode;
         
         $payment->fill([
@@ -162,28 +163,45 @@ class EsewaPaymentService
     }
 
     /**
-     * Generate the eSewa HMAC-SHA256 signature string.
+     * Generate HMAC-SHA256 signature for initiation form.
      */
-    private function generateSignature(string $totalAmount, string $transactionUuid, string $productCode): string 
+    // private function generateSignature(string $totalAmount, string $transactionUuid, string $productCode): string 
+    // {
+    //     $secretKey = config('services.esewa.secret_key');
+    //     if (!$secretKey) {
+    //         throw new RuntimeException('eSewa secret key is not configured.');
+    //     }
+
+    //     $message = "total_amount={$totalAmount},transaction_uuid={$transactionUuid},product_code={$productCode}";
+
+    //     return base64_encode(hash_hmac('sha256', $message, $secretKey, true));
+    // }
+
+    private function generateSignature(array $fields): string 
     {
         $secretKey = config('services.esewa.secret_key');
         if (!$secretKey) {
             throw new RuntimeException('eSewa secret key is not configured.');
         }
 
-        $message = "total_amount={$totalAmount},transaction_uuid={$transactionUuid},product_code={$productCode}";
+        $formattedFields = [];
+        foreach ($fields as $key => $value) {
+            $formattedFields[] = "{$key}={$value}";
+        }
+
+        $message = implode(',', $formattedFields);
 
         return base64_encode(hash_hmac('sha256', $message, $secretKey, true));
     }
 
     /**
-     * Verify the HMAC-SHA256 callback signature returned by eSewa.
+     * Dynamically verify the HMAC-SHA256 callback signature using signed_field_names.
      */
     private function verifyCallbackSignature(array $payload): bool 
     {
-        $signedFieldNames = $payload['signed_field_names'] ?? null;
+        $signedFieldNames  = $payload['signed_field_names'] ?? null;
         $receivedSignature = $payload['signature'] ?? null;
-        $secretKey = config('services.esewa.secret_key');
+        $secretKey         = config('services.esewa.secret_key');
 
         if (!$signedFieldNames || !$receivedSignature || !$secretKey) {
             return false;
@@ -196,11 +214,11 @@ class EsewaPaymentService
             if (!array_key_exists($field, $payload)) {
                 return false;
             }
-            $values[] = $field . '=' . $payload[$field];
+            // Retain raw string payload value as sent by eSewa
+            $values[$field] = $payload[$field];
         }
 
-        $message = implode(',', $values);
-        $expectedSignature = base64_encode(hash_hmac('sha256', $message, $secretKey, true));
+        $expectedSignature = $this->generateSignature($values);
 
         return hash_equals($expectedSignature, $receivedSignature);
     }
@@ -211,9 +229,9 @@ class EsewaPaymentService
     public function checkTransactionStatus(Payment $payment, ?string $transactionUuid = null): array 
     {
         $transactionUuid ??= $payment->payment_reference;
-        $productCode = config('services.esewa.product_code');
-        $statusUrl = config('services.esewa.status_url');
-        $totalAmount = number_format((float) $payment->gateway_amount, 2, '.', '');
+        $productCode       = config('services.esewa.product_code');
+        $statusUrl         = config('services.esewa.status_url');
+        $totalAmount       = number_format((float) $payment->gateway_amount, 2, '.', '');
 
         if (!$productCode || !$statusUrl) {
             throw new RuntimeException('eSewa status check configuration is missing.');
@@ -232,7 +250,11 @@ class EsewaPaymentService
                 'payment_id' => $payment->id,
                 'error'      => $exception->getMessage(),
             ]);
-            throw $exception;
+            
+            return [
+                'status'       => 'ERROR',
+                'raw_response' => ['message' => $exception->getMessage()],
+            ];
         }
 
         $data = $response->json();
