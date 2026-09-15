@@ -1,20 +1,18 @@
 import { Outlet } from "react-router-dom";
+import Navbar from "../components/layout/Navbar";
+import Footer from "../components/layout/Footer";
 
 function PublicLayout() {
     return (
         <div className="min-h-screen">
-            <header>
-                <h1>Tours in Nepal</h1>
-            </header>
+            <Navbar />
 
             {/* Outlet renders the matched child route component */}
             <main>
                 <Outlet />
             </main>
 
-            <footer>
-                <p>© Tours in Nepal 2.0</p>
-            </footer>
+            <Footer />
         </div>
     );
 }
