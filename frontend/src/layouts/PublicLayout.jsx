@@ -4,14 +4,13 @@ import Footer from "../components/layout/Footer";
 
 function PublicLayout() {
     return (
-        <div className="min-h-screen">
+        <div className="min-h-screen flex flex-col bg-page-bg text-text-primary">
             <Navbar />
 
-            {/* Outlet renders the matched child route component */}
-            <main>
+            <main className="flex-1">
                 <Outlet />
             </main>
-
+            
             <Footer />
         </div>
     );

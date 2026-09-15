@@ -5,7 +5,7 @@
         --color-brand-blue: #4984FF;
         --color-primary-btn: #2E5FCC;
         --color-btn-hover: #21449C;
-        --color-deep-navy: #1B2E52;
+        --color-deep-navy: #122A63;
         --color-light-accent: #ECF1FF;
 
         /* Surfaces */
@@ -16,6 +16,7 @@
         /* Text */
         --color-text-primary: #1A2530;
         --color-text-secondary: #5C6B7A;
+        --color-text-muted: #94A3B8;
 
         /* Feedback */
         --color-success: #2F855A;

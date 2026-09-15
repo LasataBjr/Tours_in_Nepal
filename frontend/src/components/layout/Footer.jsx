@@ -1,15 +1,52 @@
-function Footer() {
-    return (
-        <footer className="border-t border-slate-200 bg-slate-900 text-white">
-            <div className="mx-auto max-w-7xl px-6 py-8">
+import { Link } from 'react-router-dom';
+import Container from '../common/Container';
 
-                <p className="text-sm text-slate-300">
-                    © {new Date().getFullYear()} Tours in Nepal. All rights reserved.
-                </p>
+export default function Footer() {
+  return (
+    <footer className="bg-deep-navy text-white py-12 border-t border-border mt-auto">
+      <Container className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        <div>
+          <h3 className="text-white font-medium text-base mb-3">Tours in Nepal</h3>
+          <p className="text-text-muted text-sm leading-relaxed">
+            Authentic Himalayan trekking and customized cultural tours designed around your timeline and travel goals.
+          </p>
+        </div>
 
-            </div>
-        </footer>
-    );
+        <div>
+          <h4 className="text-white font-medium text-sm mb-3">Quick Links</h4>
+          <ul className="space-y-2 text-sm text-text-muted">
+            <li><Link to="/packages" className="hover:text-white transition">All Packages</Link></li>
+            <li><Link to="/destinations" className="hover:text-white transition">Destinations</Link></li>
+            <li><Link to="/offers" className="hover:text-white transition">Special Offers</Link></li>
+            <li><Link to="/blog" className="hover:text-white transition">Travel Blog</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 className="text-white font-medium text-sm mb-3">Support</h4>
+          <ul className="space-y-2 text-sm text-text-muted">
+            <li><Link to="/contact" className="hover:text-white transition">Contact Support</Link></li>
+            <li><Link to="/custom-trip" className="hover:text-white transition">Plan a Custom Trip</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 className="text-white font-medium text-sm mb-3">Gateway & Security</h4>
+          <p className="text-text-muted text-sm">
+            Protected transactions via verified domestic and international banking rails.
+          </p>
+        </div>
+      </Container>
+
+      <div className="border-t border-white/10 pt-6">
+        <Container className="flex flex-col sm:flex-row items-center justify-between text-xs text-text-muted">
+          <p>&copy; {new Date().getFullYear()} Tours in Nepal. All rights reserved.</p>
+          <div className="flex gap-4 mt-4 sm:mt-0">
+            <span>Privacy Policy</span>
+            <span>Terms of Service</span>
+          </div>
+        </Container>
+      </div>
+    </footer>
+  );
 }
-
-export default Footer;
