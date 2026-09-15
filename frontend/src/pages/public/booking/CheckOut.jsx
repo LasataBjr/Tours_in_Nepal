@@ -1,8 +1,8 @@
 import { useState } from "react";
-import EsewaCheckoutForm from "../../components/payments/EsewaCheckoutForm";
-import { initiatePayment } from "../../services/paymentService";
+import EsewaCheckoutForm from "../../../components/payments/EsewaCheckoutForm";
+import { initiatePayment } from "../../../services/paymentService";
 
-import api from "../../lib/axios";
+import api from "../../../api/axios";
 
 export default function CheckoutPage() {
     // Temporary booking reference for Step 8 testing. 

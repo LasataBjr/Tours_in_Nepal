@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import api from "../../lib/axios";
+import api from "../../../api/axios";
 
 export default function PaymentSuccess() {
     const [searchParams] = useSearchParams();

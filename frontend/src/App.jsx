@@ -46,36 +46,44 @@
 
 // export default App
 
-import { useEffect, useState } from 'react';
-import api from './api/axios';
-import { ENDPOINTS } from './api/endpoints';
+// import { useEffect, useState } from 'react';
+// import api from './api/axios';
+// import { ENDPOINTS } from './api/endpoints';
+
+// function App() {
+//   const [status, setStatus] = useState('Testing backend connection...');
+//   const [error, setError] = useState(null);
+
+//   useEffect(() => {
+//     api.get(ENDPOINTS.PUBLIC.PACKAGES)
+//       .then((res) => {
+//         setStatus(` Connected to Laravel backend successfully! Status: ${res.status}`);
+//       })
+//       .catch((err) => {
+//         setError(err.message || 'Failed to connect to backend.');
+//       });
+//   }, []);
+
+//   return (
+//     <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6">
+//       <h1 className="text-3xl font-bold mb-4">Tours in Nepal 2.0</h1>
+//       <div className="p-4 rounded-lg bg-slate-800 border border-slate-700 max-w-lg w-full text-center">
+//         {error ? (
+//           <p className="text-red-400 font-medium">Connection Error: {error}</p>
+//         ) : (
+//           <p className="text-emerald-400 font-medium">{status}</p>
+//         )}
+//       </div>
+//     </div>
+//   );
+// }
+
+// export default App;
+
+import AppRoutes from "./routes/AppRoutes";
 
 function App() {
-  const [status, setStatus] = useState('Testing backend connection...');
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    api.get(ENDPOINTS.PUBLIC.PACKAGES)
-      .then((res) => {
-        setStatus(` Connected to Laravel backend successfully! Status: ${res.status}`);
-      })
-      .catch((err) => {
-        setError(err.message || 'Failed to connect to backend.');
-      });
-  }, []);
-
-  return (
-    <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6">
-      <h1 className="text-3xl font-bold mb-4">Tours in Nepal 2.0</h1>
-      <div className="p-4 rounded-lg bg-slate-800 border border-slate-700 max-w-lg w-full text-center">
-        {error ? (
-          <p className="text-red-400 font-medium">Connection Error: {error}</p>
-        ) : (
-          <p className="text-emerald-400 font-medium">{status}</p>
-        )}
-      </div>
-    </div>
-  );
+    return <AppRoutes />;
 }
 
 export default App;
