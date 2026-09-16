@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { packageService } from '../services/packageService';
 
 export function usePackages(initialParams = {}) {
@@ -7,16 +7,17 @@ export function usePackages(initialParams = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Keep initialParams stable to prevent re-fetch loops
-  const initialParamsRef = useRef(initialParams);
+  // Convert object to a string so useEffect can watch it without infinite loop issues
+  const paramsString = JSON.stringify(initialParams);
     
-  const fetchPackages = useCallback(async (params = {}) => {
+  const fetchPackages = useCallback(async (customParams = {}) => {
     try {
       setLoading(true);
       setError(null);
-      const response = await packageService.getPackages({ ...initialParamsRef.current, ...params });
       
-      // Based on your JSON shape: { success: true, data: [...], meta: {...} }
+      // Merge initialParams with any manual override parameters passed to refetch
+      const response = await packageService.getPackages({ ...initialParams, ...customParams });
+      
       setPackages(response.data || []);
       setMeta(response.meta || null);
     } catch (err) {
@@ -24,17 +25,17 @@ export function usePackages(initialParams = {}) {
     } finally {
       setLoading(false);
     }
-  }, []); // Memoize fetchPackages to avoid unnecessary re-renders
+  }, [paramsString]); // Re-create fetchPackages when filters change
 
   useEffect(() => {
     fetchPackages();
-  }, [fetchPackages]);// Fetch packages on mount and whenever fetchPackages changes
+  }, [fetchPackages]); // Triggers fetch whenever paramsString changes
 
   return {
     packages,
     meta,
     loading,
     error,
-    refetch: fetchPackages, // Expose refetch function to allow manual re-fetching
+    refetch: fetchPackages,
   };
 }
