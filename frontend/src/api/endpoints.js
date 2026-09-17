@@ -7,7 +7,10 @@ export const ENDPOINTS = {
     PACKAGES: '/v1/packages',
     PACKAGE_DETAIL: (slug) => `/v1/packages/${slug}`,
     DESTINATIONS: '/v1/destinations',
-    BLOGS: '/v1/blogs',
+    DESTINATION_DETAIL: (slug) => `/v1/destinations/${slug}`,
+    BLOGS: '/v1/blog',
+    BLOG_DETAIL: (slug) => `/v1/blog/${slug}`,
+    BLOG_CATEGORIES: '/v1/blog-categories',
   },
   BOOKING: {
     CREATE: '/v1/bookings',
