@@ -4,6 +4,10 @@ import PublicLayout from "../layouts/PublicLayout";
 import Home from "../pages/public/Home";
 import PackageIndex from "../pages/public/packages/PackageIndex";
 import PackageDetails from "../pages/public/packages/PackageDetails";
+import DestinationIndex from "../pages/public/destinations/DestinationIndex";
+import DestinationDetails from "../pages/public/destinations/DestinationDetails";
+import BlogIndex from "../pages/public/blogs/BlogIndex";
+import BlogDetails from "../pages/public/blogs/BlogDetails";
 
 function AppRoutes() {
     return (
@@ -11,8 +15,15 @@ function AppRoutes() {
             <Routes>
                 <Route element={<PublicLayout />}>
                     <Route path="/" element={<Home />} />
+                    {/*Package Routes */}
                     <Route path="/packages" element={<PackageIndex />} />
                     <Route path="/packages/:slug" element={<PackageDetails />} />
+                    {/* Destination Routes */}
+                    <Route path="/destinations" element={<DestinationIndex />} />
+                    <Route path="/destinations/:slug" element={<DestinationDetails />} />
+                    {/* Blog Routes */}
+                    <Route path="/blog" element={<BlogIndex />} />
+                    <Route path="/blog/:slug" element={<BlogDetails />} />
                 </Route>
             </Routes>
         </BrowserRouter>
