@@ -11,6 +11,8 @@ export const ENDPOINTS = {
     BLOGS: '/v1/blog',
     BLOG_DETAIL: (slug) => `/v1/blog/${slug}`,
     BLOG_CATEGORIES: '/v1/blog-categories',
+    PAGE_DETAIL: (slug) => `/v1/pages/${slug}`,
+    ABOUT_PAGE: '/v1/pages/about-us',
   },
   BOOKING: {
     CREATE: '/v1/bookings',
