@@ -5,7 +5,7 @@ import Logo from '../../assets/images/Logo.png';
 
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
-  { to: '/about', label: 'About' },
+  { to: '/about-us', label: 'About' },
   { to: '/packages', label: 'Packages' },
   { to: '/destinations', label: 'Destinations' },
   { to: '/blog', label: 'Blog' },

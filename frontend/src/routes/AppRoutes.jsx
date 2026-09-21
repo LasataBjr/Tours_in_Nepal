@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import PublicLayout from "../layouts/PublicLayout";
 import Home from "../pages/public/Home";
+import AboutPage from "../pages/public/AboutPage";
 import PackageIndex from "../pages/public/packages/PackageIndex";
 import PackageDetails from "../pages/public/packages/PackageDetails";
 import DestinationIndex from "../pages/public/destinations/DestinationIndex";
@@ -15,6 +16,10 @@ function AppRoutes() {
             <Routes>
                 <Route element={<PublicLayout />}>
                     <Route path="/" element={<Home />} />
+
+                    {/* About Us Route */}
+                    <Route path="/about-us" element={<AboutPage />} />
+
                     {/*Package Routes */}
                     <Route path="/packages" element={<PackageIndex />} />
                     <Route path="/packages/:slug" element={<PackageDetails />} />
