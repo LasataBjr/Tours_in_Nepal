@@ -1,37 +1,34 @@
 import { useState, useEffect } from 'react';
 import Container from '../../../components/common/Container';
 
-// Hardcoded per project decision — no backend model for this yet. Replace
-// file_url with real uploaded document paths (e.g. from /public/documents/
-// or cloud storage) before shipping.
 const DOCUMENTS = [
   {
     id: 1,
     name: 'Company Registration Certificate',
     issuer: 'Office of the Company Registrar, Nepal',
-    type: 'pdf',
-    file_url: '',
+    type: 'image',
+    file_url: 'http://localhost/Tours-in-Nepal/backend/public/storage/pages/about/company_registrar-min.jpg',
   },
   {
     id: 2,
-    name: 'Nepal Tourism Board License',
-    issuer: 'Nepal Tourism Board',
+    name: 'PAN Certificate',
+    issuer: 'Inland Revenue Department, Nepal',
     type: 'image',
-    file_url: '',
+    file_url: 'http://localhost/Tours-in-Nepal/backend/public/storage/pages/about/PAN-min.jpg',
   },
   {
     id: 3,
     name: 'Trekking Guide License',
     issuer: 'Ministry of Culture, Tourism & Civil Aviation',
-    type: 'pdf',
-    file_url: '',
+    type: 'image',
+    file_url: 'http://localhost/Tours-in-Nepal/backend/public/storage/pages/about/guide-book.jpeg',
   },
   {
     id: 4,
-    name: 'TAAN Membership Certificate',
-    issuer: "Trekking Agencies' Association of Nepal",
+    name: 'Tourism License',
+    issuer: "Ministry of Culture, Tourism & Civil Aviation",
     type: 'image',
-    file_url: '',
+    file_url: 'http://localhost/Tours-in-Nepal/backend/public/storage/pages/about/tourism-min.jpg',
   },
 ];
 
