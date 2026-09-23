@@ -21,6 +21,11 @@ class DatabaseSeeder extends Seeder
             BookingSeeder::class,
             CustomerSeeder::class,
             CustomFieldDefinitionSeeder::class,
+            MediaSeeder::class,
+            PageSeeder::class,
+            BlogCategorySeeder::class,
+            BlogPostSeeder::class,
+            ContactInquirySeeder::class, 
         ]);
     }
 }
