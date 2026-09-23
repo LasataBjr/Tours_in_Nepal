@@ -56,7 +56,7 @@ class PageController extends Controller
             return [$fieldValue->definition->key => $val];
         });
 
-        // 5. Package and return the clean data payload box
+        // Package and return the clean data payload box
         return response()->json([
             'success' => true,
             'data' => [
@@ -68,7 +68,8 @@ class PageController extends Controller
                 'meta_description' => $page->meta_description,
                 'custom_fields' => $flattenedCustomFields, // Houses your homepage components dynamically!
                 'media' => [
-                    'banner' => $groupedMedia->get('banner')->first() ?? null,
+                    'banner' => optional($groupedMedia->get('banner'))->first() ?? null,
+                    'introduction' => $groupedMedia->get('introduction') ?? [],
                     'gallery' => $groupedMedia->get('gallery') ?? [],
                 ]
             ]
