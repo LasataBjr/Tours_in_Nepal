@@ -1,12 +1,27 @@
-import React from 'react';
+export default function ContactMap({ customFields = {} }) {
+  const mapUrl = customFields.map_embed_url;
 
-export default function ContactHours({ customFields }) {
-  const hours = customFields?.['office_hours'] || 'Sun–Fri: 9:00 AM – 6:00 PM (Saturday: Closed)';
+  // Placeholder instead of returning null — an empty gap where a map should
+  // be reads as broken, not intentional, especially before the field is set.
+  if (!mapUrl) {
+    return (
+      <div className="flex h-56 items-center justify-center rounded-2xl border border-border bg-light-accent lg:h-72">
+        <span className="text-sm text-text-secondary">Map location coming soon</span>
+      </div>
+    );
+  }
 
   return (
-    <div className="bg-white rounded-xl shadow-md p-6 lg:p-8">
-      <h4 className="text-lg font-bold text-gray-900 mb-2">Office Hours</h4>
-      <p className="text-gray-600 text-sm whitespace-pre-line">{hours}</p>
+    <div className="h-56 overflow-hidden rounded-2xl border border-border lg:h-72">
+      <iframe
+        title="Office Location Map"
+        src={mapUrl}
+        width="100%"
+        height="100%"
+        style={{ border: 0 }}
+        allowFullScreen
+        loading="lazy"
+      />
     </div>
   );
 }
