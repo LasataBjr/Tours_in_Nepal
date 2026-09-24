@@ -20,13 +20,19 @@ export default function DestinationIndex() {
 
   const fields = pageData?.custom_fields || {};
   const media = pageData?.media || {};
+  const fallbackBanner = {
+    url: 'http://127.0.0.1:8000/storage/pages/destination-hero.jpg',
+    alt_text: 'Explore destinations in Nepal'
+  };
+  // Use the database banner if it exists, otherwise fall back to the default
+  const activeBanner = media.banner || fallbackBanner;
 
   return (
     <main className="min-h-screen bg-page-bg">
       <PageHero
         title={pageData?.title || 'Explore Destinations'}
         subtitle={fields.destinations_hero_subtitle || 'Choose your dream region in the Himalayas and discover unforgettable adventures waiting for you.'}
-        banner={media.banner || { url: '/storage/pages/destination-hero.jpg' }} // Database first, hardcoded fallback second!
+        banner={activeBanner}
       />
 
       <Container className="py-12">
