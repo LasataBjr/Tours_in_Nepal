@@ -15,16 +15,6 @@ class MediaSeeder extends Seeder
      */
     public function run(): void
     {
-        /*
-        |--------------------------------------------------------------------------
-        | Find Existing Parent Records
-        |--------------------------------------------------------------------------
-        |
-        | We attach sample media to existing Package, Destination and Page
-        | records instead of creating duplicate parent records.
-        |
-        */
-
         $package = Package::query()->first();
         $destination = Destination::query()->first();
         $page = Page::query()->first();
@@ -37,7 +27,7 @@ class MediaSeeder extends Seeder
 
         $everestCover = Media::create([
             'file_name' => 'everest-cover.jpg',
-            'file_path' => 'C:\Users\champ\Downloads\everest-cover.jpg',
+            'file_path' => 'packages/everest-cover.jpg', // ✅ Fixed relative path
             'disk' => 'public',
             'mime_type' => 'image/jpeg',
             'file_size' => 485920,
@@ -53,7 +43,7 @@ class MediaSeeder extends Seeder
 
         $himalayanGallery = Media::create([
             'file_name' => 'himalayan-landscape.jpg',
-            'file_path' => 'C:\Users\champ\Downloads\himalayan-landscape.jpg',
+            'file_path' => 'packages/himalayan-landscape.jpg', // ✅ Fixed relative path
             'disk' => 'public',
             'mime_type' => 'image/jpeg',
             'file_size' => 728540,
@@ -69,7 +59,7 @@ class MediaSeeder extends Seeder
 
         $pokharaImage = Media::create([
             'file_name' => 'pokhara-lake.jpg',
-            'file_path' => 'C:\Users\champ\Downloads\pokhara-lake.jpg',
+            'file_path' => 'destinations/pokhara-lake.jpg', // ✅ Fixed relative path
             'disk' => 'public',
             'mime_type' => 'image/jpeg',
             'file_size' => 612430,
@@ -85,7 +75,7 @@ class MediaSeeder extends Seeder
 
         $nepalBanner = Media::create([
             'file_name' => 'nepal-travel-banner.jpg',
-            'file_path' => 'C:\Users\champ\Downloads\nepal-travel-banner.jpg',
+            'file_path' => 'pages/nepal-travel-banner.jpg', 
             'disk' => 'public',
             'mime_type' => 'image/jpeg',
             'file_size' => 845210,
@@ -95,12 +85,27 @@ class MediaSeeder extends Seeder
 
         /*
         |--------------------------------------------------------------------------
+        | Media Asset #5 (Unique for Destinations Page)
+        |--------------------------------------------------------------------------
+        */
+
+        $destinationHeroImage = Media::create([
+            'file_name' => 'destination-hero.jpg',
+            'file_path' => 'pages/destination-hero.jpg',
+            'disk' => 'public',
+            'mime_type' => 'image/jpeg',
+            'file_size' => 912400,
+            'alt_text' => 'Himalayan mountain ranges and trekking trails',
+            'caption' => 'Explore the majestic mountain regions of Nepal.',
+        ]);
+
+        /*
+        |--------------------------------------------------------------------------
         | Package Attachments
         |--------------------------------------------------------------------------
         */
 
         if ($package) {
-
             $package->mediaAttachments()->create([
                 'media_id' => $everestCover->id,
                 'collection' => 'cover',
@@ -116,32 +121,51 @@ class MediaSeeder extends Seeder
 
         /*
         |--------------------------------------------------------------------------
-        | Destination Attachment
+        | Destinations Page Attachment
         |--------------------------------------------------------------------------
         */
 
-        if ($destination) {
-
-            $destination->mediaAttachments()->create([
-                'media_id' => $pokharaImage->id,
-                'collection' => 'cover',
+        $destinationsPage = Page::where('slug', 'destinations')->first();
+        if ($destinationsPage) {
+            $destinationsPage->mediaAttachments()->create([
+                'media_id' => $destinationHeroImage->id, 
+                'collection' => 'banner',
                 'sort_order' => 0,
             ]);
         }
 
         /*
         |--------------------------------------------------------------------------
-        | Page Attachment
+        | About Page Attachment
         |--------------------------------------------------------------------------
         */
 
-        if ($page) {
-
-            $page->mediaAttachments()->create([
+        $homePage = Page::where('slug', 'home')->first();
+        if ($homePage) {
+            $homePage->mediaAttachments()->create([
                 'media_id' => $nepalBanner->id,
                 'collection' => 'banner',
                 'sort_order' => 0,
             ]);
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Contact Page Attachment
+        |--------------------------------------------------------------------------
+        */
+
+        $contactPage = Page::where('slug', 'contact-us')->first();
+        if ($contactPage) {
+            $contactPage->mediaAttachments()->create([
+                'media_id' => $nepalBanner->id, // Reusing the Nepal travel banner or a new one
+                'collection' => 'banner',
+                'sort_order' => 0,
+            ]);
+        }
+
+
     }
+
+
 }

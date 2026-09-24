@@ -15,10 +15,12 @@ class Destination extends Model
         'description',
         'country',
         'status',
+        'is_popular', //Flagged for Homepage
     ];
 
     protected $casts = [
         'status' => 'boolean',
+        'is_popular' => 'boolean',
     ];
 
      /**

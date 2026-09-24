@@ -17,10 +17,13 @@ class DestinationController extends Controller
     {
         // Build an optimized query fetching only 'active' public destinations
         $query = Destination::query()
-            ->where('status', true)
-            ->with([
-                'mediaAttachments.media' // Eager-load to download all card thumbnails in 1 query
-            ]);
+                ->where('status', true)
+                ->when($request->boolean('popular'), function ($q) {
+                    $q->where('is_popular', true);
+                })
+                ->with([
+                    'mediaAttachments.media'
+                ]);
 
         // Simple pagination (Capped at a maximum of 30 items for security)
         $perPage = min((int) $request->query('per_page', 9), 30);
@@ -39,6 +42,7 @@ class DestinationController extends Controller
                 'slug' => $destination->slug,
                 'short_description' => $destination->short_description,
                 'country' => $destination->country,
+                'packages_count' => $destination->packages()->where('status', 'active')->count(),
                 'cover_image' => $coverAttachment ? [
                     'url' => $coverAttachment->media->url,
                     'alt_text' => $coverAttachment->media->alt_text,
@@ -136,7 +140,8 @@ class DestinationController extends Controller
                 'custom_fields' => $flattenedCustomFields, // e.g., climate: 'subtropical', elevation: 1400
                 'packages' => $transformedPackages,      // Active tours inside this specific region
                 'media' => [
-                    'cover' => $groupedMedia->get('cover')->first() ?? null,
+                    // Use optional() or null-safe check to prevent crashing when 'cover' is missing
+                    'cover' => optional($groupedMedia->get('cover'))->first() ?? null,
                     'gallery' => $groupedMedia->get('gallery') ?? [],
                 ]
             ]

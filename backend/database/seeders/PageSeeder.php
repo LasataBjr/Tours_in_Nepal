@@ -34,6 +34,25 @@ class PageSeeder extends Seeder
 
         /*
         |--------------------------------------------------------------------------
+        | Destinations
+        |--------------------------------------------------------------------------
+        */
+        Page::updateOrCreate(
+            [
+                'slug' => 'destinations',
+            ],
+            [
+                'title' => 'Explore Destinations',
+                'content' => '<h2>Discover Your Next Himalayan Adventure</h2>
+                    <p>Explore our curated regions across Nepal, from the majestic peaks of Everest and Annapurna to the tranquil lakes of Pokhara and the cultural heritage of Kathmandu.</p>',
+                'meta_title' => 'Explore Destinations | Tours in Nepal',
+                'meta_description' => 'Discover the best travel destinations, regions, and trekking areas in Nepal with Tours in Nepal.',
+                'status' => 'published',
+            ]
+        );
+
+        /*
+        |--------------------------------------------------------------------------
         | Contact Us
         |--------------------------------------------------------------------------
         */
