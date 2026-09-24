@@ -44,7 +44,7 @@ export default function Navbar() {
         {/* Desktop action controls */}
         <div className="hidden items-center gap-4 md:flex">
           <Link
-            to="/contact"
+            to="/contact-us"
             className="text-sm font-medium text-text-primary transition-colors hover:text-brand-blue"
           >
             Contact us
@@ -97,7 +97,7 @@ export default function Navbar() {
 
           <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
             <Link
-              to="/contact"
+              to="/contact-us"
               onClick={() => setIsMenuOpen(false)}
               className="rounded-lg px-4 py-3 text-base font-medium text-text-primary transition hover:bg-light-accent"
             >
