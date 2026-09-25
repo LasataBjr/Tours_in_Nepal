@@ -10,6 +10,7 @@ import DestinationDetails from "../pages/public/destinations/DestinationDetails"
 import BlogIndex from "../pages/public/blogs/BlogIndex";
 import BlogDetails from "../pages/public/blogs/BlogDetails";
 import ContactPage from "../pages/public/ContactPage";
+import CustomInquiryPage from "../pages/public/CustomTripInquiryPage";
 
 function AppRoutes() {
     return (
@@ -22,7 +23,6 @@ function AppRoutes() {
                     <Route path="/about-us" element={<AboutPage />} />
 
                     <Route path="/contact-us" element={<ContactPage />} />
-
                     {/*Package Routes */}
                     <Route path="/packages" element={<PackageIndex />} />
                     <Route path="/packages/:slug" element={<PackageDetails />} />
@@ -32,6 +32,9 @@ function AppRoutes() {
                     {/* Blog Routes */}
                     <Route path="/blog" element={<BlogIndex />} />
                     <Route path="/blog/:slug" element={<BlogDetails />} />
+
+                    {/* Custom Inquiry Route */}
+                    <Route path="/custom-trip-inquiries" element={<CustomInquiryPage />} />
                 </Route>
             </Routes>
         </BrowserRouter>

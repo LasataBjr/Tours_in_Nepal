@@ -14,6 +14,9 @@ export const ENDPOINTS = {
     PAGE_DETAIL: (slug) => `/v1/pages/${slug}`,
     ABOUT_PAGE: '/v1/pages/about-us',
   },
+  CUSTOM_INQUIRY: {
+    CREATE: "/v1/custom-trip-inquiries",
+  },
   BOOKING: {
     CREATE: '/v1/bookings',
     CHECKOUT: (id) => `/v1/bookings/${id}/checkout`,

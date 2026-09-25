@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Public\PaymentController;
 use App\Http\Controllers\Api\V1\Public\OfferController;
 use App\Http\Controllers\Api\V1\Public\BlogCategoryController;
 use App\Http\Controllers\Api\V1\Public\BlogPostController;
+use App\Http\Controllers\Api\V1\Public\ContactInquiryController;
 
 //Admin
 use App\Http\Controllers\Api\V1\Admin\AuthController;
@@ -221,6 +222,9 @@ Route::prefix('v1')->group(function () {
 
     //Pages
     Route::get('/pages/{slug}', [PageController::class, 'show']);
+
+    //Contact Inquiry
+    Route::post('/contact-inquiries', [ContactInquiryController::class, 'store']);
 
     //Blog Post
     Route::get('/blog', [BlogPostController::class, 'index']);
