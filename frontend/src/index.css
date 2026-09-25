@@ -28,6 +28,17 @@
         0% { transform: translateX(0); }
         100% { transform: translateX(-50%); }
     }
+
+    @keyframes heroFadeUp {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 }
 
 /* Regular CSS classes must live outside @theme */
@@ -39,6 +50,10 @@
 
 .animate-marquee:hover {
     animation-play-state: paused;
+}
+
+.animate-hero-fade-up {
+  animation: heroFadeUp 0.7s ease-out both;
 }
 
 @layer base {
