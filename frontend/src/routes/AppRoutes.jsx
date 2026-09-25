@@ -11,6 +11,7 @@ import BlogIndex from "../pages/public/blogs/BlogIndex";
 import BlogDetails from "../pages/public/blogs/BlogDetails";
 import ContactPage from "../pages/public/ContactPage";
 import CustomInquiryPage from "../pages/public/CustomTripInquiryPage";
+import PolicyPage from "../pages/public/PolicyPage";
 
 function AppRoutes() {
     return (
@@ -35,6 +36,11 @@ function AppRoutes() {
 
                     {/* Custom Inquiry Route */}
                     <Route path="/custom-trip-inquiries" element={<CustomInquiryPage />} />
+
+                    {/* Policy Routes */}
+                    <Route path="/privacy-policy" element={<PolicyPage slug="privacy-policy" />} />
+                    <Route path="/terms-and-conditions" element={<PolicyPage slug="terms-and-conditions" />} />
+                    <Route path="/cancellation-policy" element={<PolicyPage slug="cancellation-policy" />} />
                 </Route>
             </Routes>
         </BrowserRouter>

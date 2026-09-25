@@ -25,8 +25,8 @@ export default function Footer() {
         <div>
           <h4 className="text-white font-medium text-sm mb-3">Support</h4>
           <ul className="space-y-2 text-sm text-text-muted">
-            <li><Link to="/contact" className="hover:text-white transition">Contact Support</Link></li>
-            <li><Link to="/custom-trip" className="hover:text-white transition">Plan a Custom Trip</Link></li>
+            <li><Link to="/contact-us" className="hover:text-white transition">Contact Support</Link></li>
+            <li><Link to="/custom-trip-inquiries" className="hover:text-white transition">Plan a Custom Trip</Link></li>
           </ul>
         </div>
 
@@ -42,8 +42,10 @@ export default function Footer() {
         <Container className="flex flex-col sm:flex-row items-center justify-between text-xs text-text-muted">
           <p>&copy; {new Date().getFullYear()} Tours in Nepal. All rights reserved.</p>
           <div className="flex gap-4 mt-4 sm:mt-0">
-            <span>Privacy Policy</span>
-            <span>Terms of Service</span>
+            {/* Wired up with actual PolicyPage routes */}
+            <Link to="/privacy-policy" className="hover:text-white transition">Privacy Policy</Link>
+            <Link to="/terms-and-conditions" className="hover:text-white transition">Terms & Conditions</Link>
+            <Link to="/cancellation-policy" className="hover:text-white transition">Payment & Cancellation Policy</Link>
           </div>
         </Container>
       </div>

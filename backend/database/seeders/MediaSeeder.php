@@ -164,6 +164,33 @@ class MediaSeeder extends Seeder
             ]);
         }
 
+        /*
+        |--------------------------------------------------------------------------
+        | Policy Pages Attachments (Terms, Privacy, Cancellation)
+        |--------------------------------------------------------------------------
+        */
+
+        $policySlugs = [
+            'terms-and-conditions',
+            'privacy-policy',
+            'cancellation-policy',
+        ];
+
+        foreach ($policySlugs as $slug) {
+            $policyPage = Page::where('slug', $slug)->first();
+            
+            if ($policyPage) {
+                // Avoid duplicate attachments if re-running seeders
+                $policyPage->mediaAttachments()->updateOrCreate(
+                    ['collection' => 'banner'],
+                    [
+                        'media_id' => $nepalBanner->id,
+                        'sort_order' => 0,
+                    ]
+                );
+            }
+        }
+
 
     }
 
