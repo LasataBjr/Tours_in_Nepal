@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\V1\Public\OfferController;
 use App\Http\Controllers\Api\V1\Public\BlogCategoryController;
 use App\Http\Controllers\Api\V1\Public\BlogPostController;
 use App\Http\Controllers\Api\V1\Public\ContactInquiryController;
+use App\Http\Controllers\Api\V1\Public\TestimonialController;
+
 
 //Admin
 use App\Http\Controllers\Api\V1\Admin\AuthController;
@@ -34,6 +36,8 @@ use App\Http\Controllers\Api\V1\Admin\CustomFieldController as AdminCustomFieldC
 use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
 use App\Http\Controllers\Api\V1\Admin\BlogCategoryController as AdminBlogCategoryController;
 use App\Http\Controllers\Api\V1\Admin\BlogPostController as AdminBlogPostController;
+use App\Http\Controllers\Api\V1\Admin\TestimonialController as AdminTestimonialController;
+
 
 
 
@@ -175,6 +179,13 @@ Route::prefix('v1')->group(function () {
             Route::match(['put', 'patch'], '/blog-posts/{id}', [AdminBlogPostController::class, 'update']);
             Route::delete('/blog-posts/{id}', [AdminBlogPostController::class, 'destroy']);
 
+            // Testimonials
+            Route::get('/testimonials', [AdminTestimonialController::class, 'index']);
+            Route::get('/testimonials/{id}', [AdminTestimonialController::class, 'show']);
+            Route::post('/testimonials', [AdminTestimonialController::class, 'store']);
+            Route::match(['put', 'patch'], '/testimonials/{id}', [AdminTestimonialController::class, 'update']);
+            Route::delete('/testimonials/{id}', [AdminTestimonialController::class, 'destroy']);
+
 
         });
     });
@@ -231,4 +242,6 @@ Route::prefix('v1')->group(function () {
     Route::get('/blog/{slug}', [BlogPostController::class, 'show']);    // Blog Categories
     Route::get('/blog-categories', [BlogCategoryController::class, 'index']);
     Route::get('/blog-categories/{slug}', [BlogCategoryController::class, 'show']);
+
+    Route::get('/testimonials', [TestimonialController::class, 'index']);
 });
