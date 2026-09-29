@@ -1,6 +1,14 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
+// Layouts
 import PublicLayout from "../layouts/PublicLayout";
+import AdminLayout from "../layouts/AdminLayout";
+
+// Guards & Context
+import AdminRoute from "./AdminRoute";
+import { AdminAuthProvider } from "../features/admin/context/AdminAuthContext";
+
+// Public Pages
 import Home from "../pages/public/Home";
 import AboutPage from "../pages/public/AboutPage";
 import PackageIndex from "../pages/public/packages/PackageIndex";
@@ -12,42 +20,59 @@ import BlogDetails from "../pages/public/blogs/BlogDetails";
 import ContactPage from "../pages/public/ContactPage";
 import CustomInquiryPage from "../pages/public/CustomTripInquiryPage";
 import PolicyPage from "../pages/public/PolicyPage";
-import NotFound from "../pages/public/NotFound"
+import NotFound from "../pages/public/NotFound";
+
+// Admin Pages
+import AdminLogin from "../pages/admin/AdminLogin";
+import AdminDashboard from "../pages/admin/AdminDashboard";
 
 function AppRoutes() {
     return (
         <BrowserRouter>
-            <Routes>
-                <Route element={<PublicLayout />}>
-                    <Route path="/" element={<Home />} />
+            <AdminAuthProvider>
+                <Routes>
+                    {/* ================= PUBLIC WEBSITE ROUTES ================= */}
+                    <Route element={<PublicLayout />}>
+                        <Route path="/" element={<Home />} />
+                        <Route path="/about-us" element={<AboutPage />} />
+                        <Route path="/contact-us" element={<ContactPage />} />
+                        
+                        {/* Package Routes */}
+                        <Route path="/packages" element={<PackageIndex />} />
+                        <Route path="/packages/:slug" element={<PackageDetails />} />
+                        
+                        {/* Destination Routes */}
+                        <Route path="/destinations" element={<DestinationIndex />} />
+                        <Route path="/destinations/:slug" element={<DestinationDetails />} />
+                        
+                        {/* Blog Routes */}
+                        <Route path="/blog" element={<BlogIndex />} />
+                        <Route path="/blog/:slug" element={<BlogDetails />} />
 
-                    {/* About Us Route */}
-                    <Route path="/about-us" element={<AboutPage />} />
+                        {/* Custom Inquiry Route */}
+                        <Route path="/custom-trip-inquiries" element={<CustomInquiryPage />} />
 
-                    <Route path="/contact-us" element={<ContactPage />} />
-                    {/*Package Routes */}
-                    <Route path="/packages" element={<PackageIndex />} />
-                    <Route path="/packages/:slug" element={<PackageDetails />} />
-                    {/* Destination Routes */}
-                    <Route path="/destinations" element={<DestinationIndex />} />
-                    <Route path="/destinations/:slug" element={<DestinationDetails />} />
-                    {/* Blog Routes */}
-                    <Route path="/blog" element={<BlogIndex />} />
-                    <Route path="/blog/:slug" element={<BlogDetails />} />
+                        {/* Policy Routes */}
+                        <Route path="/privacy-policy" element={<PolicyPage slug="privacy-policy" />} />
+                        <Route path="/terms-and-conditions" element={<PolicyPage slug="terms-and-conditions" />} />
+                        <Route path="/cancellation-policy" element={<PolicyPage slug="cancellation-policy" />} />
+                    </Route>
 
-                    {/* Custom Inquiry Route */}
-                    <Route path="/custom-trip-inquiries" element={<CustomInquiryPage />} />
+                    {/* ================= ADMIN CMS ROUTES ================= */}
+                    <Route path="/admin/login" element={<AdminLogin />} />
 
-                    {/* Policy Routes */}
-                    <Route path="/privacy-policy" element={<PolicyPage slug="privacy-policy" />} />
-                    <Route path="/terms-and-conditions" element={<PolicyPage slug="terms-and-conditions" />} />
-                    <Route path="/cancellation-policy" element={<PolicyPage slug="cancellation-policy" />} />
+                    <Route element={<AdminRoute />}>
+                        <Route path="/admin" element={<AdminLayout />}>
+                            <Route index element={<Navigate to="dashboard" replace />} />
+                            <Route path="dashboard" element={<AdminDashboard />} />
+                            {/* Future admin management sub-routes will go here */}
+                        </Route>
+                    </Route>
 
-                    <Route path="/notfound" element={<NotFound/>} />
-                    
-
-                </Route>
-            </Routes>
+                    {/* ================= GLOBAL 404 CATCH-ALL ================= */}
+                    <Route path="*" element={<NotFound />} />
+                </Routes>
+            </AdminAuthProvider>
         </BrowserRouter>
     );
 }
