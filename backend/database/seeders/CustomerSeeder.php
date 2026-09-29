@@ -98,6 +98,7 @@ class CustomerSeeder extends Seeder
                 Payment::create([
                     'booking_id' => $booking->id,
                     'gateway' => 'stripe',
+                    'payment_method' => 'stripe', // 👈 Added payment_method
                     'payment_reference' => 'PAY-STRIPE-' . strtoupper(Str::random(4)) . '-' . $bookingRef,
                     'gateway_transaction_id' => 'ch_stripe_992211',
                     'amount' => '1100.00',
@@ -139,6 +140,7 @@ class CustomerSeeder extends Seeder
                 Payment::create([
                     'booking_id' => $booking->id,
                     'gateway' => 'khalti',
+                    'payment_method' => 'khalti', // 👈 Added payment_method
                     'payment_reference' => 'PAY-KHALTI-' . strtoupper(Str::random(4)) . '-' . $bookingRef,
                     'gateway_transaction_id' => 'khalti_err_7766',
                     'amount' => '1100.00',

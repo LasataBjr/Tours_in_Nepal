@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\CustomFieldDefinition;
 use App\Models\Destination;
 use App\Models\Package;
 use Illuminate\Database\Seeder;
@@ -55,9 +56,6 @@ class PackageSeeder extends Seeder
         |--------------------------------------------------------------------------
         | Package ↔ Destination
         |--------------------------------------------------------------------------
-        |
-        | Many-to-many relationship through package_destination.
-        |
         */
 
         $package->destinations()->sync([
@@ -206,20 +204,15 @@ class PackageSeeder extends Seeder
 
         foreach ($itineraries as $itinerary) {
             $package->itineraries()->updateOrCreate(
-                [
-                    'day_number' => $itinerary['day_number'],
-                ],
+                ['day_number' => $itinerary['day_number']],
                 $itinerary
             );
         }
 
         /*
         |--------------------------------------------------------------------------
-        | 5. Package Pricing
+        | Package Pricing
         |--------------------------------------------------------------------------
-        |
-        | Different adult group sizes receive different prices.
-        |
         */
 
         $pricings = [
@@ -277,11 +270,8 @@ class PackageSeeder extends Seeder
 
         /*
         |--------------------------------------------------------------------------
-        | 6. Package Departure Dates
+        | Package Departure Dates
         |--------------------------------------------------------------------------
-        |
-        | Use future dates so the public API can display them as available.
-        |
         */
 
         $departures = [
@@ -301,16 +291,55 @@ class PackageSeeder extends Seeder
 
         foreach ($departures as $departure) {
             $package->departures()->updateOrCreate(
-                [
-                    'start_date' => $departure['start_date'],
-                ],
+                ['start_date' => $departure['start_date']],
                 $departure
             );
         }
 
+        /*
+        |--------------------------------------------------------------------------
+        | Custom Fields (Good to Know & Cost Details Data)
+        |--------------------------------------------------------------------------
+        */
+
+        $customFields = [
+            'max_altitude' => '5,364 m',
+            'best_season' => 'March–May, September–November',
+            'permits' => 'Sagarmatha National Park permit, TIMS card',
+            'packing_notes' => 'Warm layers, sturdy trekking boots, high-quality sleeping bag (-15°C recommended).',
+            'visa_information' => 'Tourist visa can be easily obtained upon arrival at Tribhuvan International Airport in Kathmandu.',
+            'cost_includes' => json_encode([
+                'All airport transfers in a private vehicle',
+                'Licensed English-speaking guide and porter',
+                'Teahouse accommodation during the trek',
+                'All meals (Breakfast, Lunch, Dinner) during the trek',
+                'National park entry permits and TIMS card',
+            ]),
+            'cost_excludes' => json_encode([
+                'International flights and travel insurance',
+                'Major meals in Kathmandu (except welcome/farewell dinner)',
+                'Personal expenses (hot showers, Wi-Fi, battery charging, extra snacks)',
+                'Tips for guides and porters',
+            ]),
+        ];
+
+        foreach ($customFields as $key => $value) {
+            $definition = CustomFieldDefinition::firstOrCreate(
+                ['key' => $key, 'entity_type' => 'package'],
+                [
+                    'name' => ucwords(str_replace('_', ' ', $key)),
+                    'field_type' => 'text', // Changed from 'json' to 'text' to prevent truncation
+                ]
+            );
+
+            $package->customFieldValues()->updateOrCreate(
+                ['custom_field_definition_id' => $definition->id],
+                ['value' => $value]
+            );
+        }
+
         $this->command->info(
-            'Package entity tree seeded successfully: package, destinations, itineraries, pricing and departures.'
+            'Package entity tree seeded successfully: package, destinations, itineraries, pricing, departures, and custom fields.'
         );
     }
 }
-

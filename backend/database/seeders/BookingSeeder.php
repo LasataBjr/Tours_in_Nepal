@@ -281,6 +281,7 @@ class BookingSeeder extends Seeder
 
             if ($oldBooking) {
                 $oldBooking->travellers()->delete();
+                $oldBooking->payment()->delete();
                 $oldBooking->delete();
             }
 
@@ -324,6 +325,24 @@ class BookingSeeder extends Seeder
             foreach ($travellers as $traveller) {
                 $booking->travellers()->create($traveller);
             }
+
+            /*
+            |----------------------------------------------------------------------
+            | Create Payment Record (Includes payment_method)
+            |----------------------------------------------------------------------
+            */
+
+            $booking->payments()->create([
+                'payment_method' => 'stripe',
+                'gateway' => 'stripe',
+                'payment_reference' => 'PAY-STRIPE-6BNQ-TNP-20260929-IG0CDO',
+                'gateway_transaction_id' => 'ch_stripe_992211',
+                'amount' => $totalAmount,
+                'currency' => 'USD',
+                'status' => 'completed',
+                'raw_response' => ["charge_id" => "ch_992211", "captured" => true],
+                'paid_at' => now(),
+            ]);
 
             /*
             |----------------------------------------------------------------------

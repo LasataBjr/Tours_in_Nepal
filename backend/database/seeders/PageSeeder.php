@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 class PageSeeder extends Seeder
 {
     /**
-     * Seed the initial static CMS pages.
+     * Seed the initial static CMS pages safely without overwriting admin edits.
      */
     public function run(): void
     {
@@ -17,11 +17,8 @@ class PageSeeder extends Seeder
         | About Us
         |--------------------------------------------------------------------------
         */
-
-        Page::updateOrCreate(
-            [
-                'slug' => 'about-us',
-            ],
+        Page::firstOrCreate(
+            ['slug' => 'about-us'],
             [
                 'title' => 'About Us',
                 'content' => '<h2>Discover Nepal With Us</h2>
@@ -37,10 +34,8 @@ class PageSeeder extends Seeder
         | Destinations
         |--------------------------------------------------------------------------
         */
-        Page::updateOrCreate(
-            [
-                'slug' => 'destinations',
-            ],
+        Page::firstOrCreate(
+            ['slug' => 'destinations'],
             [
                 'title' => 'Explore Destinations',
                 'content' => '<h2>Discover Your Next Himalayan Adventure</h2>
@@ -56,11 +51,8 @@ class PageSeeder extends Seeder
         | Contact Us
         |--------------------------------------------------------------------------
         */
-
-        Page::updateOrCreate(
-            [
-                'slug' => 'contact-us',
-            ],
+        Page::firstOrCreate(
+            ['slug' => 'contact-us'],
             [
                 'title' => 'Contact Us',
                 'content' => '<h2>Get In Touch</h2>
@@ -76,11 +68,8 @@ class PageSeeder extends Seeder
         | Terms & Conditions
         |--------------------------------------------------------------------------
         */
-
-        Page::updateOrCreate(
-            [
-                'slug' => 'terms-and-conditions',
-            ],
+        Page::firstOrCreate(
+            ['slug' => 'terms-and-conditions'],
             [
                 'title' => 'Terms & Conditions',
                 'content' => '<h2>Terms & Conditions</h2>
@@ -100,11 +89,8 @@ class PageSeeder extends Seeder
         | Privacy Policy
         |--------------------------------------------------------------------------
         */
-
-        Page::updateOrCreate(
-            [
-                'slug' => 'privacy-policy',
-            ],
+        Page::firstOrCreate(
+            ['slug' => 'privacy-policy'],
             [
                 'title' => 'Privacy Policy',
                 'content' => '<h2>Privacy Policy</h2>
@@ -124,11 +110,8 @@ class PageSeeder extends Seeder
         | Cancellation Policy
         |--------------------------------------------------------------------------
         */
-
-        Page::updateOrCreate(
-            [
-                'slug' => 'cancellation-policy',
-            ],
+        Page::firstOrCreate(
+            ['slug' => 'cancellation-policy'],
             [
                 'title' => 'Cancellation Policy',
                 'content' => '<h2>Cancellation Policy</h2>
@@ -136,24 +119,17 @@ class PageSeeder extends Seeder
                     <p>Please contact our travel team before making cancellation arrangements so that we can explain the applicable conditions for your booking.</p>',
                 'meta_title' => 'Cancellation Policy | Tours in Nepal',
                 'meta_description' => 'Review the cancellation policy and conditions applicable to Tours in Nepal bookings.',
-                'status' =>'published',
+                'status' => 'published',
             ]
         );
 
         /*
         |--------------------------------------------------------------------------
-        | Inactive Test Page
+        | Internal Test Page
         |--------------------------------------------------------------------------
-        |
-        | Useful later when testing the public PageController's
-        | status filtering.
-        |
         */
-
-        Page::updateOrCreate(
-            [
-                'slug' => 'internal-test-page',
-            ],
+        Page::firstOrCreate(
+            ['slug' => 'internal-test-page'],
             [
                 'title' => 'Internal Test Page',
                 'content' => '<p>This page is intentionally inactive and should not be returned by the public API.</p>',
@@ -163,9 +139,6 @@ class PageSeeder extends Seeder
             ]
         );
 
-        $this->command->info(
-            'Static CMS pages seeded successfully.'
-        );
+        $this->command->info('Static CMS pages seeded successfully.');
     }
 }
-
