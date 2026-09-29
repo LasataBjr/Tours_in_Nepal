@@ -281,7 +281,7 @@ class BookingSeeder extends Seeder
 
             if ($oldBooking) {
                 $oldBooking->travellers()->delete();
-                $oldBooking->payment()->delete();
+                $oldBooking->payments()->delete();
                 $oldBooking->delete();
             }
 

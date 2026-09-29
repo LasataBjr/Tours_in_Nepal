@@ -22,9 +22,12 @@ class DatabaseSeeder extends Seeder
             CustomerSeeder::class,
             CustomFieldDefinitionSeeder::class,
             PageSeeder::class,
-            MediaSeeder::class,            
+            MediaSeeder::class,
+            AboutSeeder::class,
+            AboutMediaSeeder::class,            
             BlogSeeder::class,
             ContactPageSeeder::class, 
+            TestimonialSeeder::class
         ]);
     }
 }
