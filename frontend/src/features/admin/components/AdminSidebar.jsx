@@ -1,12 +1,7 @@
 import { NavLink } from "react-router-dom";
-import { 
-  FiHome, 
-  FiMap, 
-  FiMessageSquare, 
-  FiCalendar, 
-  FiUsers, 
-  FiSettings 
-} from "react-icons/fi";
+import { FiHome, FiMap, FiMessageSquare, FiCalendar, FiUsers, FiSettings, FiX } from "react-icons/fi";
+import { useAdminSidebar } from "../context/AdminSidebarContext";
+import faviconLogo from "../../../assets/images/favicon-48x48.png";
 
 const navigation = [
   { name: "Dashboard", href: "/admin/dashboard", icon: FiHome },
@@ -17,44 +12,86 @@ const navigation = [
   { name: "Settings", href: "/admin/settings", icon: FiSettings },
 ];
 
-export default function AdminSidebar() {
+function SidebarContent({ onLinkClick, onClose }) {
   return (
-    <aside className="hidden lg:flex lg:flex-shrink-0">
-      <div className="flex flex-col w-64 border-r border-gray-200 bg-white">
-        {/* Brand Header */}
-        <div className="flex items-center h-16 px-6 border-b border-gray-100 bg-gray-900 text-white">
-          <span className="text-lg font-bold tracking-wider">Tours in Nepal</span>
-          <span className="ml-2 rounded bg-emerald-600 px-1.5 py-0.5 text-xs font-semibold">CMS</span>
+    <div className="flex h-full w-64 flex-col border-r border-border bg-surface">
+      {/* Brand header */}
+      <div className="flex h-16 items-center justify-between border-b border-border bg-deep-navy px-6 text-white">
+        <div className="flex items-center gap-2">
+          <img src={faviconLogo} alt="" className="h-7 w-7" />
+          <span className="text-sm font-bold tracking-wide">Tours in Nepal</span>
+          <span className="rounded bg-brand-blue px-1.5 py-0.5 text-[10px] font-semibold">CMS</span>
         </div>
+        {/* Close button — mobile drawer only */}
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="text-white/70 transition hover:text-white lg:hidden"
+          >
+            <FiX className="h-5 w-5" />
+          </button>
+        )}
+      </div>
 
-        {/* Navigation Links */}
-        <div className="flex-1 flex flex-col overflow-y-auto pt-5 pb-4 px-4 space-y-1">
-          {navigation.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.name}
-                to={item.href}
-                className={({ isActive }) =>
-                  `group flex items-center px-3 py-2.5 text-sm font-medium rounded-xl transition-colors ${
-                    isActive
-                      ? "bg-emerald-50 text-emerald-600"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                  }`
-                }
-              >
-                <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
-                {item.name}
-              </NavLink>
-            );
-          })}
-        </div>
+      {/* Nav links */}
+      <div className="flex-1 space-y-1 overflow-y-auto px-4 pb-4 pt-5">
+        {navigation.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.name}
+              to={item.href}
+              onClick={onLinkClick}
+              className={({ isActive }) =>
+                `group flex items-center gap-3 rounded-xl border-l-4 px-3 py-2.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "border-brand-blue bg-light-accent text-brand-blue"
+                    : "border-transparent text-text-secondary hover:border-brand-blue/30 hover:bg-light-accent hover:text-deep-navy"
+                }`
+              }
+            >
+              <Icon className="h-5 w-5 flex-shrink-0 transition-transform duration-200 group-hover:scale-110" />
+              {item.name}
+            </NavLink>
+          );
+        })}
+      </div>
 
-        {/* Sidebar Footer info */}
-        <div className="p-4 border-t border-gray-100 text-xs text-gray-400 text-center">
-          v2.0 Production CMS
+      <div className="border-t border-border p-4 text-center text-xs text-text-secondary">
+        v2.0 Production CMS
+      </div>
+    </div>
+  );
+}
+
+export default function AdminSidebar() {
+  const { isOpen, close } = useAdminSidebar();
+
+  return (
+    <>
+      {/* Desktop — static, always visible at lg+ */}
+      <aside className="hidden lg:flex lg:flex-shrink-0">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile — slide-in drawer with backdrop, only rendered below lg */}
+      <div className={`fixed inset-0 z-50 lg:hidden ${isOpen ? "" : "pointer-events-none"}`}>
+        <div
+          className={`absolute inset-0 bg-deep-navy/50 transition-opacity duration-300 ${
+            isOpen ? "opacity-100" : "opacity-0"
+          }`}
+          onClick={close}
+        />
+        <div
+          className={`absolute inset-y-0 left-0 transition-transform duration-300 ease-in-out ${
+            isOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <SidebarContent onLinkClick={close} onClose={close} />
         </div>
       </div>
-    </aside>
+    </>
   );
 }
