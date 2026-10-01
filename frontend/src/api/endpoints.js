@@ -1,4 +1,5 @@
-// This file contains the API endpoints used in the frontend application. 
+// This file contains the API endpoints used in the frontend application; acts as a single source of truth 
+// (a bridge) between your frontend code and your Laravel backend routes.
 // It is organized into different sections based on the type of endpoint (public, booking, payments, admin).
 
 
@@ -36,5 +37,28 @@ export const ENDPOINTS = {
       APPROVE_MANUAL: (id) => `/v1/admin/payments/${id}/approve`,
       REJECT_MANUAL: (id) => `/v1/admin/payments/${id}/reject`,
     },
+    // Admin Blog Posts
+    BLOG_POSTS: {
+      INDEX: '/v1/admin/blog-posts',
+      STORE: '/v1/admin/blog-posts',
+      SHOW: (id) => `/v1/admin/blog-posts/${id}`,
+      UPDATE: (id) => `/v1/admin/blog-posts/${id}`,
+      DELETE: (id) => `/v1/admin/blog-posts/${id}`,
+    },
+
+    // Admin Blog Categories
+    BLOG_CATEGORIES: {
+      INDEX: '/v1/admin/blog-categories',
+      STORE: '/v1/admin/blog-categories',
+      SHOW: (id) => `/v1/admin/blog-categories/${id}`,
+      UPDATE: (id) => `/v1/admin/blog-categories/${id}`,
+      DELETE: (id) => `/v1/admin/blog-categories/${id}`,
+    },
+    
+    // Admin Media Management
+    ADMIN_MEDIA: "v1/admin/media",
+    ADMIN_MEDIA_DETAIL: (id) => `v1/admin/media/${id}`,
+    ADMIN_MEDIA_ATTACHMENTS: "v1/admin/media/attachments",
+    ADMIN_MEDIA_ATTACHMENT_DETAIL: (id) => `v1/admin/media/attachments/${id}`,
   },
 };

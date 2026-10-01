@@ -7,7 +7,8 @@ import api from './axios';
 export const setupInterceptors = () => {
   api.interceptors.request.use(
     (config) => {
-      const token = localStorage.getItem('auth_token');
+      // Check both keys to ensure the token is found regardless of how it was saved
+      const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -21,6 +22,7 @@ export const setupInterceptors = () => {
     (error) => {
       if (error.response?.status === 401) {
         localStorage.removeItem('auth_token');
+        localStorage.removeItem('token');
         if (window.location.pathname.startsWith('/admin')) {
           window.location.href = '/admin/login';
         }
