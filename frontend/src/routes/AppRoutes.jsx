@@ -25,6 +25,11 @@ import NotFound from "../pages/public/NotFound";
 // Admin Pages
 import AdminLogin from "../pages/admin/AdminLogin";
 import AdminDashboard from "../pages/admin/AdminDashboard";
+import EditorTest from "../features/admin/features/blogs/pages/EditorTest";
+import BlogIndexAdmin from "../features/admin/features/blogs/pages/BlogIndex";
+import BlogCreate from "../features/admin/features/blogs/pages/BlogCreate";
+import BlogEdit from "../features/admin/features/blogs/pages/BlogEdit";
+import BlogShowAdmin from "../features/admin/features/blogs/pages/BlogShow";
 
 function AppRoutes() {
     return (
@@ -66,6 +71,12 @@ function AppRoutes() {
                             <Route index element={<Navigate to="dashboard" replace />} />
                             <Route path="dashboard" element={<AdminDashboard />} />
                             {/* Future admin management sub-routes will go here */}
+
+                            <Route path="editor-test" element={<EditorTest />} />
+                            <Route path="blog-posts" element={<BlogIndexAdmin />} />
+                            <Route path="blog-posts/:id" element={<BlogShowAdmin />} />
+                            <Route path="blog-posts/create" element={<BlogCreate />} />
+                            <Route path="blog-posts/edit/:id" element={<BlogEdit />} />
                         </Route>
                     </Route>
 
