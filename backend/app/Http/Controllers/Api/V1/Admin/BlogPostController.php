@@ -22,7 +22,7 @@ class BlogPostController extends Controller
         $query = BlogPost::query()
             ->with([
                 'author:id,name',
-                'featuredMedia:id,file_name,file_path,disk,mime_type,alt_text,url',
+                'featuredMedia',
                 'categories:id,name,slug',
             ]);
 

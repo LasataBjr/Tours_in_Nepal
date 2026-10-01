@@ -69,7 +69,8 @@ class PageController extends Controller
                 'custom_fields' => $customFields,
                 // Will return null/empty arrays safely if tables are vacant
                 'media' => [
-                    'banner' => $groupedMedia->get('banner')?->first(),
+                    'banner' => $groupedMedia->get('banner')?->first() ?? null,
+                    'introduction' => $groupedMedia->get('introduction') ?? [],
                     'gallery' => $groupedMedia->get('gallery')?->values() ?? [],
                 ],
                 'created_at' => $page->created_at,

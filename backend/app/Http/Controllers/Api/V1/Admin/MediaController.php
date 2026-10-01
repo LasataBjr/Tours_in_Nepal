@@ -8,6 +8,7 @@ use App\Models\MediaAttachment;
 use App\Models\Package;
 use App\Models\Destination;
 use App\Models\Page;
+use App\Models\BlogPost;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -198,7 +199,7 @@ class MediaController extends Controller
             'entity_type' => [
                 'required',
                 'string',
-                'in:package,destination,page',
+                'in:package,destination,page,blog_post',
             ],
 
             'entity_id' => [
@@ -242,6 +243,7 @@ class MediaController extends Controller
             'package' => Package::class,
             'destination' => Destination::class,
             'page' => Page::class,
+            'blog_post' => BlogPost::class,
         ];
 
         $targetModel = $modelMapping[$entityType];
