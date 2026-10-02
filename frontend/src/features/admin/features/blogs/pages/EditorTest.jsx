@@ -1,5 +1,5 @@
 import { useState } from "react";
-import RichTextEditor from "../components/RichTextEditor";
+import RichTextEditor from "../../../../../components/common/RichTextEditor";
 
 export default function EditorTest() {
   const [content, setContent] = useState("");
