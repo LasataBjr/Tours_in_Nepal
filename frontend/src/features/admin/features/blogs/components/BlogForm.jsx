@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import RichTextEditor from "./RichTextEditor";
+import RichTextEditor from "../../../../../components/common/RichTextEditor";
 import { FiSave, FiArrowLeft, FiImage, FiUpload, FiX } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { getBlogCategories } from "../services/blogCategoryService";

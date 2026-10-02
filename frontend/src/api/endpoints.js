@@ -30,6 +30,15 @@ export const ENDPOINTS = {
   ADMIN: {
     LOGIN: '/v1/admin/login',
     LOGOUT: '/v1/admin/logout',
+    
+    DESTINATIONS: {
+      INDEX: "/v1/admin/destinations",
+      SHOW: (id) => `/v1/admin/destinations/${id}`,
+      STORE: "/v1/admin/destinations",
+      UPDATE: (id) => `/v1/admin/destinations/${id}`,
+      DELETE: (id) => `/v1/admin/destinations/${id}`,
+    },
+
     PAYMENTS: {
       INDEX: '/v1/admin/payments',
       SHOW: (id) => `/v1/admin/payments/${id}`,
@@ -37,6 +46,8 @@ export const ENDPOINTS = {
       APPROVE_MANUAL: (id) => `/v1/admin/payments/${id}/approve`,
       REJECT_MANUAL: (id) => `/v1/admin/payments/${id}/reject`,
     },
+
+
     // Admin Blog Posts
     BLOG_POSTS: {
       INDEX: '/v1/admin/blog-posts',
