@@ -30,6 +30,10 @@ import BlogIndexAdmin from "../features/admin/features/blogs/pages/BlogIndex";
 import BlogCreate from "../features/admin/features/blogs/pages/BlogCreate";
 import BlogEdit from "../features/admin/features/blogs/pages/BlogEdit";
 import BlogShowAdmin from "../features/admin/features/blogs/pages/BlogShow";
+import DestinationIndexAdmin from "../features/admin/features/destinations/pages/DestinationIndexAdmin";
+import DestinationCreate from "../features/admin/features/destinations/pages/DestinationCreate";
+import DestinationEdit from "../features/admin/features/destinations/pages/DestinationEdit";
+import DestinationShow from "../features/admin/features/destinations/pages/DestinationShow";
 
 function AppRoutes() {
     return (
@@ -77,6 +81,11 @@ function AppRoutes() {
                             <Route path="blog-posts/:id" element={<BlogShowAdmin />} />
                             <Route path="blog-posts/create" element={<BlogCreate />} />
                             <Route path="blog-posts/edit/:id" element={<BlogEdit />} />
+
+                            <Route path="destinations" element={<DestinationIndexAdmin />} />
+                            <Route path="destinations/create" element={<DestinationCreate />} />
+                            <Route path="destinations/edit/:id" element={<DestinationEdit />} />
+                            <Route path="destinations/:id" element={<DestinationShow />} />
                         </Route>
                     </Route>
 
