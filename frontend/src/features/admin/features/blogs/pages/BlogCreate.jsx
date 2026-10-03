@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import BlogForm from "../components/BlogForm";
-import { createBlogPost } from "../services/blogService"; // Adjust path to match where you created blogService.js
+import { createBlogPost } from "../services/blogService"; 
+import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function BlogCreate() {
+    usePageTitle('Create Blog', 'Add a new blog post to the platform');
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -31,8 +33,6 @@ export default function BlogCreate() {
 
     return (
         <div className="space-y-6 max-w-5xl mx-auto">
-            <h1 className="text-2xl font-bold text-slate-900">Create New Blog</h1>
-
             {error && (
                 <div className="rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700">
                     {error}

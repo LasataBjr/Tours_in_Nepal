@@ -4,8 +4,10 @@ import { useParams, useNavigate } from "react-router-dom";
 import api from "../../../../../api/axios";
 import { ENDPOINTS } from "../../../../../api/endpoints";
 import BlogForm from "../components/BlogForm";
+import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function BlogEdit() {
+    usePageTitle('Edit Blog', 'Modify the details of this blog post');
     const { id } = useParams();
     const navigate = useNavigate();
 

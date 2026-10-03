@@ -3,8 +3,10 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { FiArrowLeft, FiEdit2, FiCalendar, FiUser, FiTag, FiFileText } from "react-icons/fi";
 import api from "../../../../../api/axios";
 import { ENDPOINTS } from "../../../../../api/endpoints";
+import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function BlogShowAdmin() {
+  usePageTitle('Blog Details', 'View and manage this blog post');
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -30,6 +32,15 @@ export default function BlogShowAdmin() {
 
     fetchBlogPost();
   }, [id]);
+
+  // Helper to clean up empty list items or trailing empty paragraphs from the rich text editor
+    const cleanHtmlContent = (htmlString) => {
+        if (!htmlString) return "";
+        return htmlString
+            .replace(/<li>\s*<p>\s*<\/p>\s*<\/li>/g, "") // Remove empty list tags
+            .replace(/<ul>\s*<\/ul>/g, "")              // Remove empty lists
+            .replace(/<p>\s*<\/p>/g, "");                // Remove empty paragraphs
+    };
 
   if (loading) {
     return (
@@ -149,9 +160,7 @@ export default function BlogShowAdmin() {
         {/* Content Body */}
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Article Content</h3>
-          <div className="rounded-xl border border-border bg-background p-5 text-sm text-deep-navy leading-relaxed whitespace-pre-wrap">
-            {post.content}
-          </div>
+          <div className="prose prose-slate max-w-none rounded-xl border border-border bg-background p-5 text-deep-navy" dangerouslySetInnerHTML={{ __html: post.content || "", }} />
         </div>
 
         {/* SEO Meta Information section */}

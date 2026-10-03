@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import { FiPlus, FiEdit2, FiTrash2, FiSearch, FiBookOpen, FiEye } from "react-icons/fi";
 import api from "../../../../../api/axios";
 import { ENDPOINTS } from "../../../../../api/endpoints";
+import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function BlogIndexAdmin() {
+  usePageTitle('Blogs', 'Manage all blog posts');
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");

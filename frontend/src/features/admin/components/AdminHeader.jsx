@@ -1,10 +1,15 @@
 import { useAdminAuth } from "../context/AdminAuthContext";
-import { FiLogOut, FiUser } from "react-icons/fi";
+import { useAdminSidebar } from "../context/AdminSidebarContext";
+import { usePageTitleValue } from "../context/PageTitleContext";
+
+import { FiLogOut, FiUser, FiMenu } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 
 export default function AdminHeader() {
   const { user, logout } = useAdminAuth();
+  const { toggle } = useAdminSidebar();
   const navigate = useNavigate();
+  const { title, subtitle } = usePageTitleValue();
 
   const handleLogout = async () => {
     await logout();
@@ -12,13 +17,24 @@ export default function AdminHeader() {
   };
 
   return (
-    <header className="flex h-16 flex-shrink-0 items-center justify-between border-b border-border bg-surface px-6 shadow-xs">
+    <header className="flex h-16 flex-shrink-0 items-center justify-between border-b border-border bg-surface px-4 shadow-xs sm:px-6">
       <div className="flex items-center gap-3">
-        <h1 className="text-lg font-semibold text-deep-navy">
-          Welcome back, <span className="text-brand-blue">{user?.name || "Admin"}</span>
-        </h1>
+        {/* Mobile Menu Button */}
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label="Open menu"
+          className="rounded-lg p-2 text-text-secondary transition hover:bg-light-accent hover:text-deep-navy lg:hidden"
+        >
+          <FiMenu className="h-5 w-5" />
+        </button>
+
+        <div className="min-w-0">
+          {title && <h1 className="truncate text-base font-semibold text-deep-navy sm:text-lg">{title}</h1>}
+          {subtitle && <p className="hidden truncate text-xs text-text-secondary sm:block">{subtitle}</p>}
+        </div>
         {/* {user?.role && (
-          <span className="rounded-full border border-brand-blue/20 bg-light-accent px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider text-brand-blue">
+          <span className="hidden rounded-full border border-brand-blue/20 bg-light-accent px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider text-brand-blue sm:inline-block">
             {user.role.replace("_", " ")}
           </span>
         )} */}
