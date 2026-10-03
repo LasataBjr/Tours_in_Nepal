@@ -1,8 +1,10 @@
 import { useAdminAuth } from "../../features/admin/context/AdminAuthContext";
 import { FiMap, FiCalendar, FiMessageSquare, FiUsers, FiTrendingUp, FiArrowUpRight } from "react-icons/fi";
 import { Link } from "react-router-dom";
+import { usePageTitle } from "../../features/admin/context/PageTitleContext";
 
 export default function AdminDashboard() {
+  usePageTitle('Admin Dashboard', 'Overview of your tours & bookings system');
   const { user, isSuperAdmin } = useAdminAuth();
 
   // Mock stat cards — you can easily tie these to real API counts later

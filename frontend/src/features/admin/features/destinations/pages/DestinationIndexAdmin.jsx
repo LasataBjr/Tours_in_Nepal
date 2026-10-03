@@ -13,8 +13,10 @@ import {
     getAdminDestinations,
     deleteAdminDestination,
 } from "../services/destinationServices";
+import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function DestinationIndexAdmin() {
+    usePageTitle('Destinations', 'Manage all regions and destinations ');
     const [destinations, setDestinations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");

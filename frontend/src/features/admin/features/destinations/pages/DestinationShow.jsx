@@ -9,8 +9,10 @@ import {
 } from "react-icons/fi";
 
 import { getAdminDestination } from "../services/destinationServices";
+import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function DestinationShow() {
+    usePageTitle('Destination Details', 'View and manage this destination');
     const { id } = useParams();
     const navigate = useNavigate();
 
@@ -39,6 +41,15 @@ export default function DestinationShow() {
 
         if (id) fetchDestination();
     }, [id]);
+
+    // Helper to clean up empty list items or trailing empty paragraphs from the rich text editor
+    const cleanHtmlContent = (htmlString) => {
+        if (!htmlString) return "";
+        return htmlString
+            .replace(/<li>\s*<p>\s*<\/p>\s*<\/li>/g, "") // Remove empty list tags
+            .replace(/<ul>\s*<\/ul>/g, "")              // Remove empty lists
+            .replace(/<p>\s*<\/p>/g, "");                // Remove empty paragraphs
+    };
 
     if (loading) {
         return (
@@ -154,7 +165,7 @@ export default function DestinationShow() {
                             <div
                                 className="prose prose-sm max-w-none text-slate-700"
                                 dangerouslySetInnerHTML={{
-                                    __html: destination.description,
+                                   __html: cleanHtmlContent(destination.description),
                                 }}
                             />
                         ) : (

@@ -7,8 +7,10 @@ import {
     getAdminDestination,
     updateAdminDestination,
 } from "../services/destinationServices";
+import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function DestinationEdit() {
+    usePageTitle('Edit Destination', 'Modify the details of this destination');
     const { id } = useParams();
     const navigate = useNavigate();
 

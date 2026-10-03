@@ -3,8 +3,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { createAdminDestination } from "../services/destinationServices";
 import DestinationForm from "../components/DestinationForm";
+import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function DestinationCreate() {
+    usePageTitle('Create Destination', 'Add a new destination to the platform');
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
