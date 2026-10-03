@@ -249,6 +249,11 @@ class PackageController extends Controller
             'status' => 'required|string|in:draft,active,archived',            
             'destination_ids' => 'nullable|array',
             'destination_ids.*' => 'integer|exists:destinations,id',
+
+            // Media
+            'featured_media_id' => 'nullable|integer|exists:media,id',
+            'gallery_media_ids' => 'nullable|array',
+            'gallery_media_ids.*' => 'integer|exists:media,id',
         ]);
 
         // Deliver standardized error arrays back to your React dashboard grids
@@ -292,6 +297,19 @@ class PackageController extends Controller
                 }
 
                 $package->destinations()->sync($destinationData);
+            }
+
+            /*
+            * Attach gallery images
+            */
+            $galleryMediaIds = $validated['gallery_media_ids'] ?? [];
+
+            foreach ($galleryMediaIds as $index => $mediaId) {
+                $package->mediaAttachments()->create([
+                    'media_id' => $mediaId,
+                    'collection' => 'gallery',
+                    'sort_order' => $index,
+                ]);
             }
 
             // Eager-load relation dependencies to guarantee fast starting_price evaluation maps
@@ -354,12 +372,13 @@ class PackageController extends Controller
             'difficulty' => 'required|string|max:50',
             'group_type' => 'required|string|max:100',
             'featured' => 'required|boolean',
-            
-            // Reconciled: Must match your migration frozen ENUM parameters
-            'status' => 'required|string|in:draft,active,archived',
-            
+            'status' => 'required|string|in:draft,active,archived',           
             'destination_ids' => 'nullable|array',
             'destination_ids.*' => 'integer|exists:destinations,id',
+            // Media
+            'featured_media_id' => 'nullable|integer|exists:media,id',
+            'gallery_media_ids' => 'nullable|array',
+            'gallery_media_ids.*' => 'integer|exists:media,id',
         ]);
 
         if ($validator->fails()) {
@@ -372,7 +391,7 @@ class PackageController extends Controller
 
         $validated = $validator->validated();
 
-        // 2. Wrap all modifications inside an atomic database transaction
+        // Wrap all modifications inside an atomic database transaction
         return DB::transaction(function () use ($validated, $package) {
             
             // Update the master package model record row
@@ -390,7 +409,7 @@ class PackageController extends Controller
                 'status' => $validated['status'],
             ]);
 
-            // 3. Re-calculate and synchronize pivot array maps
+            // Re-calculate and synchronize pivot array maps
             if (array_key_exists('destination_ids', $validated)) {
                 $destinationData = [];
 
@@ -403,14 +422,57 @@ class PackageController extends Controller
                 $package->destinations()->sync($destinationData);
             }
 
-            // 4. Reload relational dependencies to avoid stale state outputs
+            /* COVER IMAGE SYNCHRONIZATION        
+            * Only synchronize the cover when featured_media_id
+            * is included in the request.*/
+            if ($request->has('featured_media_id')) {
+
+                // Remove existing cover
+                $package->mediaAttachments()
+                    ->where('collection', 'cover')
+                    ->delete();
+
+                // Add new cover if one was selected
+                if ($request->filled('featured_media_id')) {
+                    $package->mediaAttachments()->create([
+                        'media_id' => $request->input('featured_media_id'),
+                        'collection' => 'cover',
+                        'sort_order' => 0,
+                    ]);
+                }
+            }
+
+
+            /* GALLERY IMAGES
+            * Only synchronize the gallery when gallery_media_ids
+            * is included in the request. */
+            if ($request->has('gallery_media_ids')) {
+
+                // Remove existing gallery attachments
+                $package->mediaAttachments()
+                    ->where('collection', 'gallery')
+                    ->delete();
+
+                // Add submitted gallery images
+                $galleryMediaIds = $request->input('gallery_media_ids', []);
+
+                foreach ($galleryMediaIds as $index => $mediaId) {
+                    $package->mediaAttachments()->create([
+                        'media_id' => $mediaId,
+                        'collection' => 'gallery',
+                        'sort_order' => $index,
+                    ]);
+                }
+            }
+
+            // Reload relational dependencies to avoid stale state outputs
             $package->load([
                 'category:id,name,slug',
                 'destinations:id,name,slug',
                 'pricings' // Preloads price matrices to prevent accessor N+1 spikes
             ]);
 
-            // 5. Deliver your clean, transformed JSON data packet
+            // Deliver your clean, transformed JSON data packet
             return response()->json([
                 'success' => true,
                 'message' => 'Tour package updated successfully.',
