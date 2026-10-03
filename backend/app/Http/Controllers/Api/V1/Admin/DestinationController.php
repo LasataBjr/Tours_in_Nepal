@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Destination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
@@ -131,6 +132,11 @@ class DestinationController extends Controller
             'description' => 'nullable|string',
             'country' => 'required|string|max:100',
             'status' => 'required|boolean',
+
+            // Media
+            'featured_media_id' => 'nullable|integer|exists:media,id',
+            'gallery_media_ids' => 'nullable|array',
+            'gallery_media_ids.*' => 'integer|exists:media,id',
         ]);
 
         if ($validator->fails()) {
@@ -141,13 +147,66 @@ class DestinationController extends Controller
             ], 422);
         }
 
-        $destination = Destination::create($validator->validated());
+        try {
+            $destination = \DB::transaction(function () use ($request, $validator) {
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Travel destination created successfully.',
-            'data' => $destination
-        ], 201);
+                // Create destination
+                $destination = Destination::create(
+                    $validator->safe()->only([
+                        'name',
+                        'slug',
+                        'short_description',
+                        'description',
+                        'country',
+                        'status',
+                    ])
+                );
+
+                /*
+                * Attach featured image as cover
+                */
+                if ($request->filled('featured_media_id')) {
+                    $destination->mediaAttachments()->create([
+                        'media_id' => $request->input('featured_media_id'),
+                        'collection' => 'cover',
+                        'sort_order' => 0,
+                    ]);
+                }
+
+                /*
+                * Attach gallery images
+                */
+                $galleryMediaIds = $request->input('gallery_media_ids', []);
+
+                foreach ($galleryMediaIds as $index => $mediaId) {
+                    $destination->mediaAttachments()->create([
+                        'media_id' => $mediaId,
+                        'collection' => 'gallery',
+                        'sort_order' => $index,
+                    ]);
+                }
+
+                return $destination;
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Travel destination created successfully.',
+                'data' => $destination
+            ], 201);
+
+        } catch (\Throwable $e) {
+
+            Log::error('Failed to create destination.', [
+                'error' => $e->getMessage(),
+                'request' => $request->except(['password']),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to create travel destination.',
+            ], 500);
+        }
     }
 
     /**
@@ -158,11 +217,16 @@ class DestinationController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
-            'slug' => 'required|string|max:255|unique:destinations,slug,' . $destination->id, // Ignores current row
+            'slug' => 'required|string|max:255|unique:destinations,slug,' . $destination->id,
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
             'country' => 'required|string|max:100',
             'status' => 'required|boolean',
+
+            // Media
+            'featured_media_id' => 'nullable|integer|exists:media,id',
+            'gallery_media_ids' => 'nullable|array',
+            'gallery_media_ids.*' => 'integer|exists:media,id',
         ]);
 
         if ($validator->fails()) {
@@ -173,13 +237,101 @@ class DestinationController extends Controller
             ], 422);
         }
 
-        $destination->update($validator->validated());
+        try {
+            \DB::transaction(function () use ($request, $validator, $destination) {
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Travel destination updated successfully.',
-            'data' => $destination
-        ], 200);
+                /*
+                * Update normal destination fields
+                */
+                $destination->update(
+                    $validator->safe()->only([
+                        'name',
+                        'slug',
+                        'short_description',
+                        'description',
+                        'country',
+                        'status',
+                    ])
+                );
+
+                /*
+                * ---------------------------------------------------------
+                * COVER IMAGE
+                * ---------------------------------------------------------
+                *
+                * If a featured image was submitted:
+                * 1. Remove the old cover attachment.
+                * 2. Attach the new image as cover.
+                */
+                if ($request->has('featured_media_id')) {
+
+                    $destination->mediaAttachments()
+                        ->where('collection', 'cover')
+                        ->delete();
+
+                    if ($request->filled('featured_media_id')) {
+                        $destination->mediaAttachments()->create([
+                            'media_id' => $request->input('featured_media_id'),
+                            'collection' => 'cover',
+                            'sort_order' => 0,
+                        ]);
+                    }
+                }
+
+                /*
+                * ---------------------------------------------------------
+                * GALLERY IMAGES
+                * ---------------------------------------------------------
+                *
+                * Only synchronize the gallery when gallery_media_ids
+                * is included in the request.
+                */
+                if ($request->has('gallery_media_ids')) {
+
+                    // Remove current gallery attachments
+                    $destination->mediaAttachments()
+                        ->where('collection', 'gallery')
+                        ->delete();
+
+                    // Add the submitted gallery images
+                    $galleryMediaIds = $request->input('gallery_media_ids', []);
+
+                    foreach ($galleryMediaIds as $index => $mediaId) {
+                        $destination->mediaAttachments()->create([
+                            'media_id' => $mediaId,
+                            'collection' => 'gallery',
+                            'sort_order' => $index,
+                        ]);
+                    }
+                }
+            });
+
+            /*
+            * Reload destination with its media relationships
+            * so the frontend receives the latest information.
+            */
+            $destination->load([
+                'mediaAttachments.media',
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Travel destination updated successfully.',
+                'data' => $destination
+            ], 200);
+
+        } catch (\Throwable $e) {
+
+            Log::error('Failed to update destination.', [
+                'destination_id' => $destination->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update travel destination.',
+            ], 500);
+        }
     }
 
     /**
