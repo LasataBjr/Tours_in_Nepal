@@ -13,11 +13,12 @@ import {
   FiMessageSquare,
   FiLink,
   FiImage,
+  FiMinus, // 👈 Added for Horizontal Rule
   FiRotateCcw,
 } from "react-icons/fi";
 
 const extensions = [
-  StarterKit,
+  StarterKit, // Includes HorizontalRule by default
   Underline,
   Link.configure({
     openOnClick: false,
@@ -50,7 +51,7 @@ function ToolbarButton({ active, onClick, children, title }) {
 export default function RichTextEditor({
   value = "",
   onChange,
-  placeholder = "Write your blog content here...",
+  placeholder = "Write your content here...",
 }) {
   const editor = useEditor({
     extensions,
@@ -61,8 +62,9 @@ export default function RichTextEditor({
     },
     editorProps: {
       attributes: {
+        // 👈 Added max-h-[500px] and overflow-y-auto to make it scrollable
         class:
-          "blog-editor min-h-[300px] px-4 py-3 text-slate-800 focus:outline-none prose max-w-none text-sm",
+          "blog-editor min-h-[300px] max-h-[500px] overflow-y-auto px-4 py-3 text-slate-800 focus:outline-none prose max-w-none text-sm",
       },
     },
   });
@@ -113,7 +115,6 @@ export default function RichTextEditor({
     }
   };
 
-  // Determine current heading level for the dropdown select
   const currentHeadingLevel = () => {
     for (let i = 1; i <= 6; i++) {
       if (editor.isActive("heading", { level: i })) return String(i);
@@ -163,7 +164,7 @@ export default function RichTextEditor({
 
         <div className="mx-1 hidden h-6 w-px bg-slate-300 sm:block" />
 
-        {/* Heading Level Dropdown (H1 to H6) */}
+        {/* Heading Level Dropdown */}
         <select
           value={currentHeadingLevel()}
           onChange={handleHeadingChange}
@@ -209,6 +210,16 @@ export default function RichTextEditor({
           <span className="hidden sm:inline">Quote</span>
         </ToolbarButton>
 
+        {/* 👈 Added Horizontal Rule Button */}
+        <ToolbarButton
+          title="Insert Divider"
+          active={false}
+          onClick={() => editor.chain().focus().setHorizontalRule().run()}
+        >
+          <FiMinus className="h-4 w-4" />
+          <span className="hidden sm:inline">Divider</span>
+        </ToolbarButton>
+
         <ToolbarButton
           title="Add link"
           active={editor.isActive("link")}
@@ -241,7 +252,7 @@ export default function RichTextEditor({
 
       <div className="border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-500 flex items-center justify-between">
         <span>TipTap Rich Text CMS Engine</span>
-        <span>Supports H1-H6, Links & Images</span>
+        <span>Supports H1-H6, Dividers, Links & Images</span>
       </div>
     </div>
   );
