@@ -34,6 +34,9 @@ import DestinationIndexAdmin from "../features/admin/features/destinations/pages
 import DestinationCreate from "../features/admin/features/destinations/pages/DestinationCreate";
 import DestinationEdit from "../features/admin/features/destinations/pages/DestinationEdit";
 import DestinationShow from "../features/admin/features/destinations/pages/DestinationShow";
+import TestimonialIndexAdmin from "../features/admin/features/testimonials/pages/TestimonialIndex";
+import TestimonialCreate from "../features/admin/features/testimonials/pages/TestimonialCreate";
+import TestimonialEdit from "../features/admin/features/testimonials/pages/TestimonialEdit";
 
 function AppRoutes() {
     return (
@@ -86,6 +89,10 @@ function AppRoutes() {
                             <Route path="destinations/create" element={<DestinationCreate />} />
                             <Route path="destinations/edit/:id" element={<DestinationEdit />} />
                             <Route path="destinations/:id" element={<DestinationShow />} />
+
+                            <Route path="testimonials" element={<TestimonialIndexAdmin />} />
+                            <Route path="testimonials/create" element={<TestimonialCreate />} />
+                            <Route path="testimonials/edit/:id" element={<TestimonialEdit />} />
                         </Route>
                     </Route>
 

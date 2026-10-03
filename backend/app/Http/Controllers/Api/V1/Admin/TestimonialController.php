@@ -16,6 +16,17 @@ class TestimonialController extends Controller
         ]);
     }
 
+    public function show(Testimonial $testimonial)
+    {
+        // Load the package relationship just like index() if needed
+        $testimonial->load('package');
+
+        return response()->json([
+            'success' => true,
+            'data' => $testimonial,
+        ]);
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
