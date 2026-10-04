@@ -39,6 +39,25 @@ export const ENDPOINTS = {
       DELETE: (id) => `/v1/admin/destinations/${id}`,
     },
 
+    CATEGORIES: {
+      INDEX: "/v1/admin/categories",
+      SHOW: (id) => `/v1/admin/categories/${id}`,
+      STORE: "/v1/admin/categories",
+      UPDATE: (id) => `/v1/admin/categories/${id}`,
+      DELETE: (id) => `/v1/admin/categories/${id}`,
+    },
+
+    CUSTOM_FIELDS: {
+      INDEX: "/v1/admin/custom-fields",
+      SHOW: (id) => `/v1/admin/custom-fields/${id}`,
+      STORE: "/v1/admin/custom-fields",
+      UPDATE: (id) => `/v1/admin/custom-fields/${id}`,
+      SYNC_VALUES: "/v1/admin/custom-fields/sync-values",
+      DELETE: (id) => `/v1/admin/custom-fields/${id}`,
+    },
+
+    ADMIN_PACKAGES: "/v1/admin/packages",
+
     PAYMENTS: {
       INDEX: '/v1/admin/payments',
       SHOW: (id) => `/v1/admin/payments/${id}`,
@@ -71,5 +90,7 @@ export const ENDPOINTS = {
     ADMIN_MEDIA_DETAIL: (id) => `v1/admin/media/${id}`,
     ADMIN_MEDIA_ATTACHMENTS: "v1/admin/media/attachments",
     ADMIN_MEDIA_ATTACHMENT_DETAIL: (id) => `v1/admin/media/attachments/${id}`,
+
+    TESTIMONIALS: "v1/admin/testimonials",
   },
 };
