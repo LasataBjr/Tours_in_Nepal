@@ -94,13 +94,12 @@ class CustomFieldController extends Controller
     }
 
     /**
-     * Create a new custom field definition.     *
-     * POST /api/v1/admin/custom-fields     *
-     * Super Admin only.
+     * Create a new custom field definition.     
+     * POST /api/v1/admin/custom-fields     
      */
     public function store(Request $request): JsonResponse
     {
-        if ($request->user()->role !== 'super_admin') {
+        if (!in_array($request->user()->role, ['admin', 'super_admin'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized action. Only Super Admins can create custom field definitions.',
@@ -126,7 +125,7 @@ class CustomFieldController extends Controller
             'entity_type' => [
                 'required',
                 'string',
-                'in:package,destination,page',
+                'in:package,destination,page,blog,other_entity', // Add other entity types as needed
             ],
             'field_type' => [
                 'required',
@@ -231,7 +230,7 @@ class CustomFieldController extends Controller
             'field_type' => [
                 'required',
                 'string',
-                'in:text,textarea,number,boolean,select,date',
+                'in:text,textarea,number,boolean,select,date,repeater,multiselect',
             ],
             'description' => 'nullable|string|max:1000',
             'options' => 'nullable|array',
