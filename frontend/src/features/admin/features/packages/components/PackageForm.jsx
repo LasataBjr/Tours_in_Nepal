@@ -1,245 +1,176 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
 import RichTextEditor from "../../../../../components/common/RichTextEditor";
 
 export default function PackageForm({
-    initialData = {},
+    formData,
+    setFormData,
+    errors,
+    setErrors,
     categories = [],
     destinations = [],
-    onSubmit,
     submitting = false,
 }) {
-    const [formData, setFormData] = useState({
-        category_id: initialData.category_id || "",
-        title: initialData.title || "",
-        slug: initialData.slug || "",
-        short_description: initialData.short_description || "",
-        description: initialData.description || "",
-        duration_days: initialData.duration_days || "",
-        duration_nights: initialData.duration_nights || "",
-        difficulty: initialData.difficulty || "",
-        group_type: initialData.group_type || "",
-        featured: initialData.featured ?? false,
-        status: initialData.status || "draft",
-        destination_ids:
-            initialData.destination_ids ||
-            initialData.destinations?.map(
-                (destination) => destination.id
-            ) ||
-            [],
-    });
-
-    const [error, setError] = useState("");
+    const navigate = useNavigate();
 
     /*
     |--------------------------------------------------------------------------
-    | Update form field
+    | Handle Input Change
     |--------------------------------------------------------------------------
     */
-    const handleChange = (event) => {
+
+    function handleChange(event) {
         const { name, value, type, checked } = event.target;
 
         setFormData((previous) => ({
             ...previous,
             [name]: type === "checkbox" ? checked : value,
         }));
-    };
+
+        if (errors[name]) {
+            setErrors((previous) => ({
+                ...previous,
+                [name]: "",
+            }));
+        }
+    }
 
     /*
     |--------------------------------------------------------------------------
-    | Generate slug
+    | Handle Description Change
     |--------------------------------------------------------------------------
     */
-    const generateSlug = () => {
-        const slug = formData.title
+
+    function handleDescriptionChange(value) {
+        setFormData((previous) => ({
+            ...previous,
+            description: value,
+        }));
+
+        if (errors.description) {
+            setErrors((previous) => ({
+                ...previous,
+                description: "",
+            }));
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Generate Slug
+    |--------------------------------------------------------------------------
+    */
+
+    function generateSlug(value) {
+        return value
             .toLowerCase()
             .trim()
             .replace(/[^a-z0-9\s-]/g, "")
             .replace(/\s+/g, "-")
             .replace(/-+/g, "-");
+    }
+
+    function handleTitleChange(event) {
+        const value = event.target.value;
 
         setFormData((previous) => ({
             ...previous,
-            slug,
+            title: value,
+            slug: previous.slug || generateSlug(value),
         }));
-    };
+
+        if (errors.title) {
+            setErrors((previous) => ({
+                ...previous,
+                title: "",
+            }));
+        }
+    }
 
     /*
     |--------------------------------------------------------------------------
-    | Destination selection
+    | Destination Selection
     |--------------------------------------------------------------------------
     */
-    const handleDestinationChange = (destinationId) => {
+
+    function handleDestinationChange(destinationId) {
         setFormData((previous) => {
-            const alreadySelected =
-                previous.destination_ids.includes(destinationId);
+            const currentIds = previous.destination_ids || [];
+
+            const exists = currentIds.includes(destinationId);
+
+            const updatedIds = exists
+                ? currentIds.filter((id) => id !== destinationId)
+                : [...currentIds, destinationId];
 
             return {
                 ...previous,
-                destination_ids: alreadySelected
-                    ? previous.destination_ids.filter(
-                          (id) => id !== destinationId
-                      )
-                    : [
-                          ...previous.destination_ids,
-                          destinationId,
-                      ],
+                destination_ids: updatedIds,
             };
         });
-    };
+
+        if (errors.destination_ids) {
+            setErrors((previous) => ({
+                ...previous,
+                destination_ids: "",
+            }));
+        }
+    }
 
     /*
     |--------------------------------------------------------------------------
-    | Submit
+    | Initial Data
     |--------------------------------------------------------------------------
     */
-    const handleSubmit = async (event) => {
-        event.preventDefault();
 
-        setError("");
-
-        if (!formData.category_id) {
-            setError("Please select a category.");
+    useEffect(() => {
+        if (!formData) {
             return;
         }
 
-        if (!formData.title.trim()) {
-            setError("Package title is required.");
-            return;
+        if (!Array.isArray(formData.destination_ids)) {
+            setFormData((previous) => ({
+                ...previous,
+                destination_ids: [],
+            }));
         }
-
-        if (!formData.slug.trim()) {
-            setError("Package slug is required.");
-            return;
-        }
-
-        if (!formData.duration_days) {
-            setError("Duration in days is required.");
-            return;
-        }
-
-        if (formData.duration_nights === "") {
-            setError("Duration in nights is required.");
-            return;
-        }
-
-        if (!formData.difficulty.trim()) {
-            setError("Difficulty is required.");
-            return;
-        }
-
-        if (!formData.group_type.trim()) {
-            setError("Group type is required.");
-            return;
-        }
-
-        try {
-            await onSubmit({
-                ...formData,
-                category_id: Number(formData.category_id),
-                duration_days: Number(formData.duration_days),
-                duration_nights: Number(
-                    formData.duration_nights
-                ),
-                destination_ids:
-                    formData.destination_ids.map(Number),
-            });
-        } catch (err) {
-            console.error("Package form error:", err);
-
-            setError(
-                err.response?.data?.message ||
-                    "Failed to save package."
-            );
-        }
-    };
+    }, [formData, setFormData]);
 
     return (
-        <form
-            onSubmit={handleSubmit}
-            className="space-y-6"
-        >
+        <>
             {/* =========================================================
-                ERROR
+                Basic Information
             ========================================================= */}
-            {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                    {error}
-                </div>
-            )}
 
-            {/* =========================================================
-                BASIC INFORMATION
-            ========================================================= */}
-            <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-
+            <div className="mb-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                 <div className="mb-6">
                     <h2 className="text-lg font-semibold text-gray-900">
                         Basic Information
                     </h2>
 
                     <p className="mt-1 text-sm text-gray-500">
-                        Enter the main information for this
-                        tour package.
+                        Enter the main information about this tour package.
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
-                    {/* Title */}
-                    <div className="md:col-span-2">
-                        <label className="mb-2 block text-sm font-medium text-gray-700">
-                            Package Title
-                        </label>
-
-                        <input
-                            type="text"
-                            name="title"
-                            value={formData.title}
-                            onChange={handleChange}
-                            placeholder="e.g. Everest Base Camp Trek"
-                            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        />
-                    </div>
-
-                    {/* Slug */}
-                    <div>
-                        <div className="mb-2 flex items-center justify-between">
-
-                            <label className="block text-sm font-medium text-gray-700">
-                                Slug
-                            </label>
-
-                            <button
-                                type="button"
-                                onClick={generateSlug}
-                                className="text-xs font-medium text-blue-600 hover:text-blue-700"
-                            >
-                                Generate
-                            </button>
-
-                        </div>
-
-                        <input
-                            type="text"
-                            name="slug"
-                            value={formData.slug}
-                            onChange={handleChange}
-                            placeholder="everest-base-camp-trek"
-                            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        />
-                    </div>
-
+                <div className="grid gap-6 md:grid-cols-2">
                     {/* Category */}
+
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                        <label
+                            htmlFor="category_id"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
                             Category
                         </label>
 
                         <select
+                            id="category_id"
                             name="category_id"
                             value={formData.category_id}
                             onChange={handleChange}
-                            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         >
                             <option value="">
                                 Select category
@@ -254,121 +185,209 @@ export default function PackageForm({
                                 </option>
                             ))}
                         </select>
+
+                        {errors.category_id && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.category_id}
+                            </p>
+                        )}
+                    </div>
+
+                    {/* Title */}
+
+                    <div>
+                        <label
+                            htmlFor="title"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            Package Title
+                        </label>
+
+                        <input
+                            id="title"
+                            name="title"
+                            type="text"
+                            value={formData.title}
+                            onChange={handleTitleChange}
+                            placeholder="e.g. Everest Base Camp Trek"
+                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        />
+
+                        {errors.title && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.title}
+                            </p>
+                        )}
+                    </div>
+
+                    {/* Slug */}
+
+                    <div className="md:col-span-2">
+                        <label
+                            htmlFor="slug"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            Slug
+                        </label>
+
+                        <input
+                            id="slug"
+                            name="slug"
+                            type="text"
+                            value={formData.slug}
+                            onChange={handleChange}
+                            placeholder="everest-base-camp-trek"
+                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        />
+
+                        <p className="mt-1 text-xs text-gray-500">
+                            Used in the package URL.
+                        </p>
+
+                        {errors.slug && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.slug}
+                            </p>
+                        )}
                     </div>
 
                     {/* Short Description */}
+
                     <div className="md:col-span-2">
-                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                        <label
+                            htmlFor="short_description"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
                             Short Description
                         </label>
 
                         <textarea
+                            id="short_description"
                             name="short_description"
-                            value={
-                                formData.short_description
-                            }
+                            rows={3}
+                            value={formData.short_description}
                             onChange={handleChange}
-                            rows="3"
-                            placeholder="A short summary of the package..."
-                            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            placeholder="Short description displayed on package cards."
+                            className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
+
+                        {errors.short_description && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.short_description}
+                            </p>
+                        )}
                     </div>
 
-                </div>
+                    {/* Description */}
 
-            </section>
+                    <div className="md:col-span-2">
+                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                            Full Description
+                        </label>
+
+                        <RichTextEditor
+                            value={formData.description}
+                            onChange={handleDescriptionChange}
+                        />
+
+                        {errors.description && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.description}
+                            </p>
+                        )}
+                    </div>
+                </div>
+            </div>
 
             {/* =========================================================
-                DESCRIPTION
+                Trip Details
             ========================================================= */}
-            <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
 
-                <div className="mb-6">
-                    <h2 className="text-lg font-semibold text-gray-900">
-                        Package Description
-                    </h2>
-
-                    <p className="mt-1 text-sm text-gray-500">
-                        Write the detailed description of the
-                        package.
-                    </p>
-                </div>
-
-                <RichTextEditor
-                    value={formData.description}
-                    onChange={(value) =>
-                        setFormData((previous) => ({
-                            ...previous,
-                            description: value,
-                        }))
-                    }
-                />
-
-            </section>
-
-            {/* =========================================================
-                TRIP DETAILS
-            ========================================================= */}
-            <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-
+            <div className="mb-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                 <div className="mb-6">
                     <h2 className="text-lg font-semibold text-gray-900">
                         Trip Details
                     </h2>
 
                     <p className="mt-1 text-sm text-gray-500">
-                        Define the duration and type of the
-                        package.
+                        Define the duration and travel characteristics of
+                        this package.
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                    {/* Duration Days */}
 
-                    {/* Days */}
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-gray-700">
-                            Duration (Days)
+                        <label
+                            htmlFor="duration_days"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            Duration Days
                         </label>
 
                         <input
-                            type="number"
+                            id="duration_days"
                             name="duration_days"
+                            type="number"
                             min="1"
                             value={formData.duration_days}
                             onChange={handleChange}
-                            placeholder="10"
-                            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            placeholder="14"
+                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
+
+                        {errors.duration_days && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.duration_days}
+                            </p>
+                        )}
                     </div>
 
-                    {/* Nights */}
+                    {/* Duration Nights */}
+
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-gray-700">
-                            Duration (Nights)
+                        <label
+                            htmlFor="duration_nights"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            Duration Nights
                         </label>
 
                         <input
-                            type="number"
+                            id="duration_nights"
                             name="duration_nights"
+                            type="number"
                             min="0"
                             value={formData.duration_nights}
                             onChange={handleChange}
-                            placeholder="9"
-                            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            placeholder="13"
+                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
+
+                        {errors.duration_nights && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.duration_nights}
+                            </p>
+                        )}
                     </div>
 
                     {/* Difficulty */}
+
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                        <label
+                            htmlFor="difficulty"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
                             Difficulty
                         </label>
 
                         <select
+                            id="difficulty"
                             name="difficulty"
                             value={formData.difficulty}
                             onChange={handleChange}
-                            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         >
                             <option value="">
                                 Select difficulty
@@ -386,83 +405,97 @@ export default function PackageForm({
                                 Challenging
                             </option>
 
-                            <option value="Strenuous">
-                                Strenuous
+                            <option value="Difficult">
+                                Difficult
                             </option>
                         </select>
+
+                        {errors.difficulty && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.difficulty}
+                            </p>
+                        )}
                     </div>
 
                     {/* Group Type */}
+
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                        <label
+                            htmlFor="group_type"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
                             Group Type
                         </label>
 
                         <select
+                            id="group_type"
                             name="group_type"
                             value={formData.group_type}
                             onChange={handleChange}
-                            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         >
                             <option value="">
                                 Select group type
-                            </option>
-
-                            <option value="Private">
-                                Private
                             </option>
 
                             <option value="Group">
                                 Group
                             </option>
 
-                            <option value="Private & Group">
-                                Private & Group
+                            <option value="Private">
+                                Private
+                            </option>
+
+                            <option value="Group & Private">
+                                Group & Private
                             </option>
                         </select>
+
+                        {errors.group_type && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.group_type}
+                            </p>
+                        )}
                     </div>
-
                 </div>
-
-            </section>
+            </div>
 
             {/* =========================================================
-                DESTINATIONS
+                Destinations
             ========================================================= */}
-            <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
 
+            <div className="mb-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                 <div className="mb-6">
                     <h2 className="text-lg font-semibold text-gray-900">
                         Destinations
                     </h2>
 
                     <p className="mt-1 text-sm text-gray-500">
-                        Select the destinations included in this
-                        package.
+                        Select the destinations included in this package.
                     </p>
                 </div>
 
                 {destinations.length === 0 ? (
-                    <p className="text-sm text-gray-500">
-                        No destinations available.
-                    </p>
+                    <div className="rounded-lg border border-dashed border-gray-300 p-6 text-center">
+                        <p className="text-sm text-gray-500">
+                            No destinations available.
+                        </p>
+                    </div>
                 ) : (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {destinations.map((destination) => {
-
                             const selected =
-                                formData.destination_ids.includes(
+                                formData.destination_ids?.includes(
                                     destination.id
                                 );
 
                             return (
                                 <label
                                     key={destination.id}
-                                    className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition ${
+                                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition ${
                                         selected
                                             ? "border-blue-500 bg-blue-50"
-                                            : "border-gray-200 hover:bg-gray-50"
+                                            : "border-gray-200 hover:border-gray-300"
                                     }`}
                                 >
                                     <input
@@ -473,78 +506,91 @@ export default function PackageForm({
                                                 destination.id
                                             )
                                         }
-                                        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                        className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                     />
 
                                     <div>
-                                        <div className="text-sm font-medium text-gray-900">
-                                            {
-                                                destination.name
-                                            }
-                                        </div>
+                                        <p className="text-sm font-medium text-gray-900">
+                                            {destination.name}
+                                        </p>
 
                                         {destination.country && (
-                                            <div className="text-xs text-gray-500">
-                                                {
-                                                    destination.country
-                                                }
-                                            </div>
+                                            <p className="mt-1 text-xs text-gray-500">
+                                                {destination.country}
+                                            </p>
                                         )}
                                     </div>
-
                                 </label>
                             );
                         })}
-
                     </div>
                 )}
 
-            </section>
+                {errors.destination_ids && (
+                    <p className="mt-3 text-sm text-red-600">
+                        {errors.destination_ids}
+                    </p>
+                )}
+            </div>
 
             {/* =========================================================
-                PUBLISHING
+                Publishing
             ========================================================= */}
-            <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
 
+            <div className="mb-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                 <div className="mb-6">
                     <h2 className="text-lg font-semibold text-gray-900">
                         Publishing
                     </h2>
+
+                    <p className="mt-1 text-sm text-gray-500">
+                        Control the visibility and featured status of this
+                        package.
+                    </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
+                <div className="grid gap-6 md:grid-cols-2">
                     {/* Status */}
+
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                        <label
+                            htmlFor="status"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
                             Status
                         </label>
 
                         <select
+                            id="status"
                             name="status"
                             value={formData.status}
                             onChange={handleChange}
-                            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         >
-                            <option value="draft">
-                                Draft
-                            </option>
-
                             <option value="active">
                                 Active
                             </option>
 
-                            <option value="archived">
-                                Archived
+                            <option value="draft">
+                                Draft
+                            </option>
+
+                            <option value="inactive">
+                                Inactive
                             </option>
                         </select>
+
+                        {errors.status && (
+                            <p className="mt-1 text-sm text-red-600">
+                                {errors.status}
+                            </p>
+                        )}
                     </div>
 
                     {/* Featured */}
+
                     <div className="flex items-center">
-
                         <label className="flex cursor-pointer items-center gap-3">
-
                             <input
                                 type="checkbox"
                                 name="featured"
@@ -553,49 +599,19 @@ export default function PackageForm({
                                 className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                             />
 
-                            <span>
-                                <span className="block text-sm font-medium text-gray-900">
+                            <div>
+                                <p className="text-sm font-medium text-gray-900">
                                     Featured Package
-                                </span>
+                                </p>
 
-                                <span className="block text-xs text-gray-500">
-                                    Show this package as a featured
-                                    package.
-                                </span>
-                            </span>
-
+                                <p className="text-xs text-gray-500">
+                                    Display this package in featured sections.
+                                </p>
+                            </div>
                         </label>
-
                     </div>
-
                 </div>
-
-            </section>
-
-            {/* =========================================================
-                ACTIONS
-            ========================================================= */}
-            <div className="flex justify-end gap-3">
-
-                <button
-                    type="button"
-                    className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                    Cancel
-                </button>
-
-                <button
-                    type="submit"
-                    disabled={submitting}
-                    className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                    {submitting
-                        ? "Saving..."
-                        : "Create Package"}
-                </button>
-
             </div>
-
-        </form>
+        </>
     );
 }
