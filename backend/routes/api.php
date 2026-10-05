@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\Admin\DestinationController as AdminDestinationC
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\ItineraryController as AdminItineraryController;
 use App\Http\Controllers\Api\V1\Admin\PackageDepartureController as AdminDepartureController;
+use App\Http\Controllers\Api\V1\Admin\PackagePricingController as AdminPackagePricingController;
 use App\Http\Controllers\Api\V1\Admin\OfferController as AdminOfferController;
 use App\Http\Controllers\Api\V1\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Api\V1\Admin\CustomTripInquiryController as AdminInquiryController;
@@ -95,16 +96,23 @@ Route::prefix('v1')->group(function () {
             Route::match(['put', 'patch'], '/categories/{category}', [AdminCategoryController::class, 'update']);
             Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
 
+            // Secure Administrative Package Pricing Management Routes
+            Route::get('/packages/{package:slug}/pricings', [AdminPackagePricingController::class, 'index']);
+            Route::post('/packages/{package:slug}/pricings', [AdminPackagePricingController::class, 'store']);
+            Route::get('/pricings/{pricing}', [AdminPackagePricingController::class, 'show']);
+            Route::match(['put', 'patch'], '/pricings/{pricing}', [AdminPackagePricingController::class, 'update']);
+            Route::delete('/pricings/{pricing}', [AdminPackagePricingController::class, 'destroy']);
+
              // Secure Administrative Itinerary Sub-Logistics Management Channel 
-            Route::get('/packages/{package}/itineraries', [AdminItineraryController::class, 'index']);
-            Route::post('/packages/{package}/itineraries', [AdminItineraryController::class, 'store']);
+            Route::get('/packages/{package:slug}/itineraries', [AdminItineraryController::class, 'index']);
+            Route::post('/packages/{package:slug}/itineraries', [AdminItineraryController::class, 'store']);
             Route::get('/itineraries/{itinerary}', [AdminItineraryController::class, 'show']);
             Route::match(['put', 'patch'], '/itineraries/{itinerary}', [AdminItineraryController::class, 'update']);
             Route::delete('/itineraries/{itinerary}', [AdminItineraryController::class, 'destroy']);
 
             // Secure Administrative Package Departures Inventory Calendar Channel
-            Route::get('/packages/{package}/departures', [AdminDepartureController::class, 'index']);
-            Route::post('/packages/{package}/departures', [AdminDepartureController::class, 'store']);
+            Route::get('/packages/{package:slug}/departures', [AdminDepartureController::class, 'index']);
+            Route::post('/packages/{package:slug}/departures', [AdminDepartureController::class, 'store']);
             Route::get('/departures/{departure}', [AdminDepartureController::class, 'show']);
             Route::match(['put', 'patch'], '/departures/{departure}', [AdminDepartureController::class, 'update']);
             Route::delete('/departures/{departure}', [AdminDepartureController::class, 'destroy']);
