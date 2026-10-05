@@ -58,6 +58,30 @@ export const ENDPOINTS = {
 
     ADMIN_PACKAGES: "/v1/admin/packages",
 
+    PRICINGS: {
+      INDEX: (packageId) => `/v1/admin/packages/${packageId}/pricings`,
+      STORE: (packageId) => `/v1/admin/packages/${packageId}/pricings`,
+      SHOW: (pricingId) => `/v1/admin/pricings/${pricingId}`,
+      UPDATE: (pricingId) => `/v1/admin/pricings/${pricingId}`,
+      DELETE: (pricingId) => `/v1/admin/pricings/${pricingId}`,
+    },
+
+    DEPARTURES: {
+      INDEX: (packageId) => `/v1/admin/packages/${packageId}/departures`,
+      STORE: (packageId) => `/v1/admin/packages/${packageId}/departures`, 
+      SHOW: (departureId) => `/v1/admin/departures/${departureId}`,
+      UPDATE: (departureId) => `/v1/admin/departures/${departureId}`,
+      DELETE: (departureId) => `/v1/admin/departures/${departureId}`,
+    },
+
+    ITINERARIES: {
+      INDEX: (packageId) => `/v1/admin/packages/${packageId}/itineraries`,
+      STORE: (packageId) => `/v1/admin/packages/${packageId}/itineraries`,
+      SHOW: (itineraryId) => `/v1/admin/itineraries/${itineraryId}`,
+      UPDATE: (itineraryId) => `/v1/admin/itineraries/${itineraryId}`,
+      DELETE: (itineraryId) => `/v1/admin/itineraries/${itineraryId}`,
+    },  
+
     PAYMENTS: {
       INDEX: '/v1/admin/payments',
       SHOW: (id) => `/v1/admin/payments/${id}`,
