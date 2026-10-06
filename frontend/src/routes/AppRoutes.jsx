@@ -40,6 +40,7 @@ import TestimonialEdit from "../features/admin/features/testimonials/pages/Testi
 import PackageIndexAdmin from "../features/admin/features/packages/pages/PackageIndexAdmin";
 import PackageCreate from "../features/admin/features/packages/pages/PackageCreate";
 import PackageShow from "../features/admin/features/packages/pages/PackageShow";
+import MediaLibraryPage from "../features/admin/features/media/pages/MediaLibraryPage";
 
 function AppRoutes() {
     return (
@@ -96,6 +97,8 @@ function AppRoutes() {
                             <Route path="packages" element={<PackageIndexAdmin />} />
                             <Route path="packages/create" element={<PackageCreate />} />
                             <Route path="packages/:id" element={<PackageShow />} />
+
+                            <Route path="media" element={<MediaLibraryPage />} />
 
                             <Route path="testimonials" element={<TestimonialIndexAdmin />} />
                             <Route path="testimonials/create" element={<TestimonialCreate />} />
