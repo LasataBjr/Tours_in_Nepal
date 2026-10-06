@@ -40,7 +40,11 @@ import TestimonialEdit from "../features/admin/features/testimonials/pages/Testi
 import PackageIndexAdmin from "../features/admin/features/packages/pages/PackageIndexAdmin";
 import PackageCreate from "../features/admin/features/packages/pages/PackageCreate";
 import PackageShow from "../features/admin/features/packages/pages/PackageShow";
+import PackageEdit from "../features/admin/features/packages/pages/PackageEdit";
 import MediaLibraryPage from "../features/admin/features/media/pages/MediaLibraryPage";
+import OfferIndexAdmin from "../features/admin/features/offers/pages/OfferIndexAdmin";
+import OfferCreate from "../features/admin/features/offers/pages/OfferCreate";
+import OfferEdit from "../features/admin/features/offers/pages/OfferEdit";
 
 function AppRoutes() {
     return (
@@ -97,8 +101,13 @@ function AppRoutes() {
                             <Route path="packages" element={<PackageIndexAdmin />} />
                             <Route path="packages/create" element={<PackageCreate />} />
                             <Route path="packages/:id" element={<PackageShow />} />
+                            <Route path="packages/edit/:id" element={<PackageEdit />} />
 
                             <Route path="media" element={<MediaLibraryPage />} />
+
+                            <Route path="offers" element={<OfferIndexAdmin />} />
+                            <Route path="offers/create" element={<OfferCreate />} />
+                            <Route path="offers/edit/:id" element={<OfferEdit />} />
 
                             <Route path="testimonials" element={<TestimonialIndexAdmin />} />
                             <Route path="testimonials/create" element={<TestimonialCreate />} />

@@ -56,6 +56,14 @@ export const ENDPOINTS = {
       DELETE: (id) => `/v1/admin/custom-fields/${id}`,
     },
 
+    OFFERS: {
+      INDEX: "/v1/admin/offers",
+      SHOW: (id) => `/v1/admin/offers/${id}`,
+      STORE: "/v1/admin/offers",
+      UPDATE: (id) => `/v1/admin/offers/${id}`,
+      DELETE: (id) => `/v1/admin/offers/${id}`,
+    },
+
     ADMIN_PACKAGES: "/v1/admin/packages",
 
     PRICINGS: {
@@ -82,6 +90,12 @@ export const ENDPOINTS = {
       DELETE: (itineraryId) => `/v1/admin/itineraries/${itineraryId}`,
     },  
 
+    PACKAGE_OFFERS: {
+      INDEX: (packageId) => `/v1/admin/packages/${packageId}/offers`,
+      SYNC: (packageId) => `/v1/admin/packages/${packageId}/offers`,
+      DELETE: (packageId, offerId) => `/v1/admin/packages/${packageId}/offers/${offerId}`,
+    },
+
     PAYMENTS: {
       INDEX: '/v1/admin/payments',
       SHOW: (id) => `/v1/admin/payments/${id}`,
@@ -90,6 +104,11 @@ export const ENDPOINTS = {
       REJECT_MANUAL: (id) => `/v1/admin/payments/${id}/reject`,
     },
 
+    CUSTOMERS: {
+      INDEX: "/v1/admin/customers",
+      SHOW: (id) => `/v1/admin/customers/${id}`,
+      UPDATE: (id) => `/v1/admin/customers/${id}`,
+    },
 
     // Admin Blog Posts
     BLOG_POSTS: {
@@ -110,11 +129,11 @@ export const ENDPOINTS = {
     },
     
     // Admin Media Management
-    ADMIN_MEDIA: "v1/admin/media",
-    ADMIN_MEDIA_DETAIL: (id) => `v1/admin/media/${id}`,
-    ADMIN_MEDIA_ATTACHMENTS: "v1/admin/media/attachments",
-    ADMIN_MEDIA_ATTACHMENT_DETAIL: (id) => `v1/admin/media/attachments/${id}`,
+    ADMIN_MEDIA: "/v1/admin/media",
+    ADMIN_MEDIA_DETAIL: (id) => `/v1/admin/media/${id}`,
+    ADMIN_MEDIA_ATTACHMENTS: "/v1/admin/media/attachments",
+    ADMIN_MEDIA_ATTACHMENT_DETAIL: (id) => `/v1/admin/media/attachments/${id}`,
 
-    TESTIMONIALS: "v1/admin/testimonials",
+    TESTIMONIALS: "/v1/admin/testimonials",
   },
 };
