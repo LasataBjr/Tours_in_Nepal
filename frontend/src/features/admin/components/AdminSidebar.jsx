@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { FiHome, FiMap, FiMessageSquare, FiCalendar, FiUsers, FiSettings, FiX, FiBookOpen, FiImage, FiCompass } from "react-icons/fi";
+import { FiHome, FiMap, FiMessageSquare, FiCalendar, FiUsers, FiSettings, FiX, FiBookOpen, FiImage, FiCompass, FiPercent, FiFolder } from "react-icons/fi";
 import { useAdminSidebar } from "../context/AdminSidebarContext";
 import faviconLogo from "../../../assets/images/favicon-48x48.png";
 
@@ -12,6 +12,8 @@ const navigation = [
   { name: "Testimonials", href: "/admin/testimonials", icon: FiMessageSquare },
   { name: "Bookings", href: "/admin/bookings", icon: FiCalendar },
   { name: "Customers", href: "/admin/customers", icon: FiUsers },
+  { name: "Categories", href: "/admin/categories", icon: FiFolder },
+  { name: "Offers", href: "/admin/offers", icon: FiPercent },
   { name: "Settings", href: "/admin/settings", icon: FiSettings },
 ];
 

@@ -48,6 +48,10 @@ import OfferEdit from "../features/admin/features/offers/pages/OfferEdit";
 import CustomerIndexAdmin from "../features/admin/features/customers/pages/CustomerIndexAdmin";
 import CustomerShow from "../features/admin/features/customers/pages/CustomerShow";
 import CustomerEdit from "../features/admin/features/customers/pages/CustomerEdit";
+import CategoryIndexAdmin from "../features/admin/features/categories/pages/CategoryIndexAdmin";
+import CategoryCreate from "../features/admin/features/categories/pages/CategoryCreate";
+import CategoryShow from "../features/admin/features/categories/pages/CategoryShow";
+import CategoryEdit from "../features/admin/features/categories/pages/CategoryEdit";
 
 function AppRoutes() {
     return (
@@ -111,6 +115,11 @@ function AppRoutes() {
                             <Route path="offers" element={<OfferIndexAdmin />} />
                             <Route path="offers/create" element={<OfferCreate />} />
                             <Route path="offers/edit/:id" element={<OfferEdit />} />
+
+                            <Route path="categories" element={<CategoryIndexAdmin />} />
+                            <Route path="categories/create" element={<CategoryCreate />} />
+                            <Route path="categories/:id" element={<CategoryShow />} />
+                            <Route path="categories/:id/edit" element={<CategoryEdit />} />
 
                             <Route path="testimonials" element={<TestimonialIndexAdmin />} />
                             <Route path="testimonials/create" element={<TestimonialCreate />} />
