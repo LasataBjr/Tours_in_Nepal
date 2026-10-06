@@ -3,12 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { FiArrowLeft } from "react-icons/fi"
 import OfferForm from "../components/OfferForm";
 import { offerService } from "../services/offerService";
-import { usePageTitle } from "../../../context/PageTitleContext"; 
+import {usePageTitle} from "../../../context/PageTitleContext"; 
 
 export default function OfferCreate() {
-    usePageTitle("Create Offer | Admin");
+    usePageTitle("Create Offer ", "Set up a new promotional discount coupon for your travel packages");
     const navigate = useNavigate();
-
     const [submitting, setSubmitting] = useState(false);
     const [errors, setErrors] = useState({});
 

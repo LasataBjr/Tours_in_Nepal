@@ -3,8 +3,10 @@ import { useNavigate } from "react-router-dom";
 
 import OfferTable from "../components/OfferTable";
 import { offerService } from "../services/offerService";
+import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function OfferIndexAdmin() {
+    usePageTitle("Offers", "Promotional offers and discount codes for travel packages");
     const navigate = useNavigate();
 
     const [offers, setOffers] = useState([]);
@@ -150,8 +152,11 @@ export default function OfferIndexAdmin() {
 
             {/* Loading */}
             {loading ? (
-                <div className="rounded-lg border bg-white p-8 text-center text-sm text-gray-500">
-                    Loading offers...
+                 <div className="flex min-h-[400px] items-center justify-center">
+                    <div className="flex items-center gap-3 text-sm text-slate-500">
+                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
+                        Loading Offers...
+                    </div>
                 </div>
             ) : (
                 <OfferTable

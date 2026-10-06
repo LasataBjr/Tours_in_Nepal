@@ -5,7 +5,7 @@ import { offerService } from "../services/offerService";
 import { usePageTitle } from "../../../context/PageTitleContext";
 
 export default function OfferEdit() {
-    usePageTitle("Edit Offer | Admin");
+    usePageTitle("Edit Offer", "Update the promotional offer");
     const { id } = useParams();
     const navigate = useNavigate();
 
@@ -75,8 +75,11 @@ export default function OfferEdit() {
 
     if (loading) {
         return (
-            <div className="rounded-lg border bg-white p-8 text-center text-sm text-gray-500">
-                Loading offer...
+             <div className="flex min-h-[400px] items-center justify-center">
+                <div className="flex items-center gap-3 text-sm text-slate-500">
+                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
+                    Loading offer...
+                </div>
             </div>
         );
     }
