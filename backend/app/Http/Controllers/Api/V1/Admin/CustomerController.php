@@ -82,7 +82,8 @@ class CustomerController extends Controller
         $customer = Customer::with([
             'bookings' => function ($q) {
                 $q->select('id', 'customer_id', 'booking_reference', 'status', 'total_amount', 'currency', 'created_at')
-                  ->orderBy('created_at', 'desc');
+                    ->with('travellers:id,booking_id')
+                    ->orderBy('created_at', 'desc');
             },
             'customTripInquiries' => function ($q) {
                 // Optimized Selection: Grab only the metrics required for the CRM dashboard view grid
@@ -99,6 +100,9 @@ class CustomerController extends Controller
                 'message' => 'Customer profile record not found.'
             ], 404);
         }
+
+        $totalTravellers = $customer->bookings
+                            ->sum(fn ($booking) => $booking->travellers->count());
 
         $bookingValue = '0.00';
         $paidAmount = '0.00';
@@ -143,6 +147,7 @@ class CustomerController extends Controller
                     'paid_amount' => (float) $paidAmount,
                     'outstanding_amount' => (float) $outstandingAmount,
                     'total_bookings_count' => $customer->bookings->count(),
+                    'total_travellers' => $totalTravellers,
                     'total_payments_count' => $customer->payments->count(),
                 ],
                 'history' => [

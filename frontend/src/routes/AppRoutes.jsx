@@ -45,6 +45,9 @@ import MediaLibraryPage from "../features/admin/features/media/pages/MediaLibrar
 import OfferIndexAdmin from "../features/admin/features/offers/pages/OfferIndexAdmin";
 import OfferCreate from "../features/admin/features/offers/pages/OfferCreate";
 import OfferEdit from "../features/admin/features/offers/pages/OfferEdit";
+import CustomerIndexAdmin from "../features/admin/features/customers/pages/CustomerIndexAdmin";
+import CustomerShow from "../features/admin/features/customers/pages/CustomerShow";
+import CustomerEdit from "../features/admin/features/customers/pages/CustomerEdit";
 
 function AppRoutes() {
     return (
@@ -113,6 +116,9 @@ function AppRoutes() {
                             <Route path="testimonials/create" element={<TestimonialCreate />} />
                             <Route path="testimonials/edit/:id" element={<TestimonialEdit />} />
 
+                            <Route path="customers" element={<CustomerIndexAdmin />} />
+                            <Route path="customers/:id" element={<CustomerShow />} />
+                            <Route path="customers/:id/edit" element={<CustomerEdit />} />
                         </Route>
                     </Route>
 
