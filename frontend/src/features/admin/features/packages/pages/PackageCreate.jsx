@@ -7,6 +7,7 @@ import { ENDPOINTS } from "../../../../../api/endpoints";
 import { createPackage } from "../services/packageService";
 import { createPackagePricing } from "../services/packagePricingService";
 import { createPackageDeparture } from "../services/packageDepartureService";
+import { createPackageItinerary } from "../services/packageItineraryService";
 
 import { usePageTitle } from "../../../context/PageTitleContext";
 
@@ -16,11 +17,19 @@ import PackageCustomFields from "../components/PackageCustomFields";
 import PackagePricingBuilder from "../components/PackagePricingBuilder";
 import PackageDepartureBuilder from "../components/PackageDepartureBuilder";
 import PackageItineraryBuilder from "../components/PackageItineraryBuilder";
+import PackageOfferSelector from "../components/PackageOfferSelector";
 
 export default function PackageCreate() {
-    usePageTitle("Create Package", "Create a new tour package");
+    usePageTitle(
+        "Create Package",
+        "Create a new tour package"
+    );
 
     const navigate = useNavigate();
+
+    // --------------------------------------------------
+    // Basic package information
+    // --------------------------------------------------
 
     const [formData, setFormData] = useState({
         category_id: "",
@@ -40,28 +49,85 @@ export default function PackageCreate() {
     const [categories, setCategories] = useState([]);
     const [destinations, setDestinations] = useState([]);
 
-    const [featuredMediaId, setFeaturedMediaId] = useState(null);
-    const [galleryMediaIds, setGalleryMediaIds] = useState([]);
+    // --------------------------------------------------
+    // Media
+    // --------------------------------------------------
 
-    const [customFieldValues, setCustomFieldValues] = useState({});
-    const [customFieldErrors, setCustomFieldErrors] = useState({});
+    const [featuredMediaId, setFeaturedMediaId] =
+        useState(null);
 
+    const [galleryMediaIds, setGalleryMediaIds] =
+        useState([]);
+
+    // --------------------------------------------------
+    // Custom fields
+    // --------------------------------------------------
+
+    const [customFieldValues, setCustomFieldValues] =
+        useState({});
+
+    const [customFieldErrors, setCustomFieldErrors] =
+        useState({});
+
+    // --------------------------------------------------
     // Pricing
-    const [pricingTiers, setPricingTiers] = useState([]);
-    const [pricingErrors, setPricingErrors] = useState({});
+    // --------------------------------------------------
 
+    const [pricingTiers, setPricingTiers] =
+        useState([]);
+
+    const [pricingErrors, setPricingErrors] =
+        useState({});
+
+    // --------------------------------------------------
     // Departures
-    const [departures, setDepartures] = useState([]);
-    const [departureErrors, setDepartureErrors] = useState({});
+    // --------------------------------------------------
 
-    const [itineraries, setItineraries] = useState([]);
-    const [itineraryErrors, setItineraryErrors] = useState({});
+    const [departures, setDepartures] =
+        useState([]);
 
-    const [loading, setLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
+    const [departureErrors, setDepartureErrors] =
+        useState({});
 
-    const [error, setError] = useState("");
-    const [errors, setErrors] = useState({});
+    // --------------------------------------------------
+    // Itineraries
+    // --------------------------------------------------
+
+    const [itineraries, setItineraries] =
+        useState([]);
+
+    const [itineraryErrors, setItineraryErrors] =
+        useState({});
+
+    // --------------------------------------------------
+    // Offers
+    // --------------------------------------------------
+
+    const [selectedOfferIds, setSelectedOfferIds] =
+        useState([]);
+
+    const [offerErrors, setOfferErrors] =
+        useState({});
+
+    // --------------------------------------------------
+    // Page state
+    // --------------------------------------------------
+
+    const [loading, setLoading] =
+        useState(true);
+
+    const [submitting, setSubmitting] =
+        useState(false);
+
+    const [error, setError] =
+        useState("");
+
+    const [errors, setErrors] =
+        useState({});
+
+    // --------------------------------------------------
+    // Load categories and destinations
+    // --------------------------------------------------
 
     useEffect(() => {
         const loadOptions = async () => {
@@ -73,8 +139,12 @@ export default function PackageCreate() {
                     categoriesResponse,
                     destinationsResponse,
                 ] = await Promise.all([
-                    api.get(ENDPOINTS.ADMIN.CATEGORIES.INDEX),
-                    api.get(ENDPOINTS.ADMIN.DESTINATIONS.INDEX),
+                    api.get(
+                        ENDPOINTS.ADMIN.CATEGORIES.INDEX
+                    ),
+                    api.get(
+                        ENDPOINTS.ADMIN.DESTINATIONS.INDEX
+                    ),
                 ]);
 
                 setCategories(
@@ -105,6 +175,10 @@ export default function PackageCreate() {
 
         loadOptions();
     }, []);
+
+    // --------------------------------------------------
+    // Validate basic package information
+    // --------------------------------------------------
 
     function validateForm() {
         const newErrors = {};
@@ -172,8 +246,14 @@ export default function PackageCreate() {
 
         setErrors(newErrors);
 
-        return Object.keys(newErrors).length === 0;
+        return (
+            Object.keys(newErrors).length === 0
+        );
     }
+
+    // --------------------------------------------------
+    // Validate pricing
+    // --------------------------------------------------
 
     function validatePricing() {
         const newErrors = {};
@@ -209,70 +289,97 @@ export default function PackageCreate() {
         });
 
         // Check overlapping pricing ranges
-        ["adult", "child"].forEach((travellerType) => {
-            const relevantTiers = pricingTiers
-                .map((tier, index) => ({
-                    ...tier,
-                    originalIndex: index,
-                }))
-                .filter(
-                    (tier) =>
-                        tier.traveller_type === travellerType
-                );
+        ["adult", "child"].forEach(
+            (travellerType) => {
+                const relevantTiers = pricingTiers
+                    .map((tier, index) => ({
+                        ...tier,
+                        originalIndex: index,
+                    }))
+                    .filter(
+                        (tier) =>
+                            tier.traveller_type ===
+                            travellerType
+                    );
 
-            for (let i = 0; i < relevantTiers.length; i++) {
                 for (
-                    let j = i + 1;
-                    j < relevantTiers.length;
-                    j++
+                    let i = 0;
+                    i < relevantTiers.length;
+                    i++
                 ) {
-                    const first = relevantTiers[i];
-                    const second = relevantTiers[j];
+                    for (
+                        let j = i + 1;
+                        j < relevantTiers.length;
+                        j++
+                    ) {
+                        const first =
+                            relevantTiers[i];
 
-                    const firstMin = Number(
-                        first.min_travellers
-                    );
+                        const second =
+                            relevantTiers[j];
 
-                    const firstMax =
-                        first.max_travellers === "" ||
-                        first.max_travellers === null
-                            ? Infinity
-                            : Number(first.max_travellers);
+                        const firstMin = Number(
+                            first.min_travellers
+                        );
 
-                    const secondMin = Number(
-                        second.min_travellers
-                    );
+                        const firstMax =
+                            first.max_travellers ===
+                                "" ||
+                            first.max_travellers ===
+                                null
+                                ? Infinity
+                                : Number(
+                                      first.max_travellers
+                                  );
 
-                    const secondMax =
-                        second.max_travellers === "" ||
-                        second.max_travellers === null
-                            ? Infinity
-                            : Number(second.max_travellers);
+                        const secondMin = Number(
+                            second.min_travellers
+                        );
 
-                    const overlaps =
-                        firstMin <= secondMax &&
-                        secondMin <= firstMax;
+                        const secondMax =
+                            second.max_travellers ===
+                                "" ||
+                            second.max_travellers ===
+                                null
+                                ? Infinity
+                                : Number(
+                                      second.max_travellers
+                                  );
 
-                    if (overlaps) {
-                        newErrors.general =
-                            `Pricing ranges overlap for ${travellerType} travellers.`;
+                        const overlaps =
+                            firstMin <= secondMax &&
+                            secondMin <= firstMax;
+
+                        if (overlaps) {
+                            newErrors.general =
+                                `Pricing ranges overlap for ${travellerType} travellers.`;
+                        }
                     }
                 }
             }
-        });
+        );
 
         setPricingErrors(newErrors);
 
-        return Object.keys(newErrors).length === 0;
+        return (
+            Object.keys(newErrors).length === 0
+        );
     }
+
+    // --------------------------------------------------
+    // Date helper
+    // --------------------------------------------------
 
     function getTodayDate() {
         const today = new Date();
 
-        const year = today.getFullYear();
+        const year =
+            today.getFullYear();
+
         const month = String(
             today.getMonth() + 1
         ).padStart(2, "0");
+
         const day = String(
             today.getDate()
         ).padStart(2, "0");
@@ -280,183 +387,227 @@ export default function PackageCreate() {
         return `${year}-${month}-${day}`;
     }
 
+    // --------------------------------------------------
+    // Validate departures
+    // --------------------------------------------------
+
     function validateDepartures() {
         const newErrors = {};
 
         const today = getTodayDate();
 
-        departures.forEach((departure, index) => {
-            if (!departure.start_date) {
-                newErrors[
-                    `departure_${index}_start_date`
-                ] = "Start date is required.";
-            } else if (
-                departure.start_date < today
-            ) {
-                newErrors[
-                    `departure_${index}_start_date`
-                ] =
-                    "Start date cannot be in the past.";
-            }
+        departures.forEach(
+            (departure, index) => {
+                if (!departure.start_date) {
+                    newErrors[
+                        `departure_${index}_start_date`
+                    ] =
+                        "Start date is required.";
+                } else if (
+                    departure.start_date < today
+                ) {
+                    newErrors[
+                        `departure_${index}_start_date`
+                    ] =
+                        "Start date cannot be in the past.";
+                }
 
-            if (!departure.end_date) {
-                newErrors[
-                    `departure_${index}_end_date`
-                ] = "End date is required.";
-            } else if (
-                departure.start_date &&
-                departure.end_date <=
-                    departure.start_date
-            ) {
-                newErrors[
-                    `departure_${index}_end_date`
-                ] =
-                    "End date must be after the start date.";
-            }
+                if (!departure.end_date) {
+                    newErrors[
+                        `departure_${index}_end_date`
+                    ] =
+                        "End date is required.";
+                } else if (
+                    departure.start_date &&
+                    departure.end_date <=
+                        departure.start_date
+                ) {
+                    newErrors[
+                        `departure_${index}_end_date`
+                    ] =
+                        "End date must be after the start date.";
+                }
 
-            if (
-                !departure.max_travellers ||
-                Number(departure.max_travellers) < 1
-            ) {
-                newErrors[
-                    `departure_${index}_max_travellers`
-                ] =
-                    "Maximum travellers must be at least 1.";
-            }
+                if (
+                    !departure.max_travellers ||
+                    Number(
+                        departure.max_travellers
+                    ) < 1
+                ) {
+                    newErrors[
+                        `departure_${index}_max_travellers`
+                    ] =
+                        "Maximum travellers must be at least 1.";
+                }
 
-            const allowedStatuses = [
-                "scheduled",
-                "confirmed",
-                "completed",
-                "cancelled",
-            ];
+                const allowedStatuses = [
+                    "scheduled",
+                    "confirmed",
+                    "completed",
+                    "cancelled",
+                ];
 
-            if (
-                !allowedStatuses.includes(
-                    departure.status
-                )
-            ) {
-                newErrors[
-                    `departure_${index}_status`
-                ] =
-                    "Please select a valid departure status.";
+                if (
+                    !allowedStatuses.includes(
+                        departure.status
+                    )
+                ) {
+                    newErrors[
+                        `departure_${index}_status`
+                    ] =
+                        "Please select a valid departure status.";
+                }
             }
-        });
+        );
 
         // Prevent duplicate start dates
         const startDates = {};
 
-        departures.forEach((departure, index) => {
-            if (!departure.start_date) {
-                return;
+        departures.forEach(
+            (departure, index) => {
+                if (!departure.start_date) {
+                    return;
+                }
+
+                if (
+                    startDates[
+                        departure.start_date
+                    ] !== undefined
+                ) {
+                    const previousIndex =
+                        startDates[
+                            departure.start_date
+                        ];
+
+                    newErrors[
+                        `departure_${index}_start_date`
+                    ] =
+                        "This start date is already used by another departure.";
+
+                    newErrors[
+                        `departure_${previousIndex}_start_date`
+                    ] =
+                        "This start date is already used by another departure.";
+                } else {
+                    startDates[
+                        departure.start_date
+                    ] = index;
+                }
             }
-
-            if (startDates[departure.start_date]) {
-                const previousIndex =
-                    startDates[departure.start_date];
-
-                newErrors[
-                    `departure_${index}_start_date`
-                ] =
-                    "This start date is already used by another departure.";
-
-                newErrors[
-                    `departure_${previousIndex}_start_date`
-                ] =
-                    "This start date is already used by another departure.";
-            } else {
-                startDates[departure.start_date] =
-                    index;
-            }
-        });
+        );
 
         setDepartureErrors(newErrors);
 
-        return Object.keys(newErrors).length === 0;
+        return (
+            Object.keys(newErrors).length === 0
+        );
     }
+
+    // --------------------------------------------------
+    // Validate itineraries
+    // --------------------------------------------------
 
     function validateItineraries() {
         const newErrors = {};
 
         const dayNumbers = {};
 
-        itineraries.forEach((itinerary, index) => {
-            const dayNumber = Number(
-                itinerary.day_number
-            );
+        itineraries.forEach(
+            (itinerary, index) => {
+                const dayNumber = Number(
+                    itinerary.day_number
+                );
 
-            if (
-                !itinerary.day_number ||
-                !Number.isInteger(dayNumber) ||
-                dayNumber < 1
-            ) {
-                newErrors[
-                    `itinerary_${index}_day_number`
-                ] = "Day number must be at least 1.";
-            } else if (dayNumbers[dayNumber] !== undefined) {
-                newErrors[
-                    `itinerary_${index}_day_number`
-                ] =
-                    "This day number already exists.";
+                if (
+                    !itinerary.day_number ||
+                    !Number.isInteger(dayNumber) ||
+                    dayNumber < 1
+                ) {
+                    newErrors[
+                        `itinerary_${index}_day_number`
+                    ] =
+                        "Day number must be at least 1.";
+                } else if (
+                    dayNumbers[dayNumber] !==
+                    undefined
+                ) {
+                    newErrors[
+                        `itinerary_${index}_day_number`
+                    ] =
+                        "This day number already exists.";
 
-                newErrors[
-                    `itinerary_${dayNumbers[dayNumber]}_day_number`
-                ] =
-                    "This day number already exists.";
-            } else {
-                dayNumbers[dayNumber] = index;
+                    newErrors[
+                        `itinerary_${dayNumbers[dayNumber]}_day_number`
+                    ] =
+                        "This day number already exists.";
+                } else {
+                    dayNumbers[dayNumber] = index;
+                }
+
+                if (
+                    !itinerary.title.trim()
+                ) {
+                    newErrors[
+                        `itinerary_${index}_title`
+                    ] =
+                        "Day title is required.";
+                }
+
+                if (
+                    typeof itinerary.breakfast_included !==
+                    "boolean"
+                ) {
+                    newErrors[
+                        `itinerary_${index}_breakfast`
+                    ] =
+                        "Breakfast selection is invalid.";
+                }
+
+                if (
+                    typeof itinerary.lunch_included !==
+                    "boolean"
+                ) {
+                    newErrors[
+                        `itinerary_${index}_lunch`
+                    ] =
+                        "Lunch selection is invalid.";
+                }
+
+                if (
+                    typeof itinerary.dinner_included !==
+                    "boolean"
+                ) {
+                    newErrors[
+                        `itinerary_${index}_dinner`
+                    ] =
+                        "Dinner selection is invalid.";
+                }
             }
-
-            if (!itinerary.title.trim()) {
-                newErrors[
-                    `itinerary_${index}_title`
-                ] = "Day title is required.";
-            }
-
-            if (
-                typeof itinerary.breakfast_included !==
-                "boolean"
-            ) {
-                newErrors[
-                    `itinerary_${index}_breakfast`
-                ] =
-                    "Breakfast selection is invalid.";
-            }
-
-            if (
-                typeof itinerary.lunch_included !==
-                "boolean"
-            ) {
-                newErrors[
-                    `itinerary_${index}_lunch`
-                ] =
-                    "Lunch selection is invalid.";
-            }
-
-            if (
-                typeof itinerary.dinner_included !==
-                "boolean"
-            ) {
-                newErrors[
-                    `itinerary_${index}_dinner`
-                ] =
-                    "Dinner selection is invalid.";
-            }
-        });
+        );
 
         setItineraryErrors(newErrors);
 
-        return Object.keys(newErrors).length === 0;
+        return (
+            Object.keys(newErrors).length === 0
+        );
     }
 
-    async function savePricingTiers(packageId) {
+    // --------------------------------------------------
+    // Save pricing tiers
+    // --------------------------------------------------
+
+    async function savePricingTiers(
+        packageId
+    ) {
         for (const tier of pricingTiers) {
             const pricingData = {
                 traveller_type:
                     tier.traveller_type,
 
                 min_travellers:
-                    Number(tier.min_travellers),
+                    Number(
+                        tier.min_travellers
+                    ),
 
                 max_travellers:
                     tier.max_travellers === "" ||
@@ -485,7 +636,13 @@ export default function PackageCreate() {
         }
     }
 
-    async function saveDepartures(packageId) {
+    // --------------------------------------------------
+    // Save departures
+    // --------------------------------------------------
+
+    async function saveDepartures(
+        packageId
+    ) {
         for (const departure of departures) {
             const departureData = {
                 start_date:
@@ -510,29 +667,72 @@ export default function PackageCreate() {
         }
     }
 
-    async function saveItineraries(packageId) {
-    for (const itinerary of itineraries) {
-        const itineraryData = {
-            day_number: Number(itinerary.day_number),
-            title: itinerary.title.trim(),
-            description: itinerary.description?.trim() || null,
-            accommodation: itinerary.accommodation?.trim() || null,
-            breakfast_included: Boolean(itinerary.breakfast_included),
-            lunch_included: Boolean(itinerary.lunch_included),
-            dinner_included: Boolean(itinerary.dinner_included),
-        };
+    // --------------------------------------------------
+    // Save itineraries
+    // --------------------------------------------------
 
-        await createPackageItinerary(packageId, itineraryData);
+    async function saveItineraries(
+        packageId
+    ) {
+        for (const itinerary of itineraries) {
+            const itineraryData = {
+                day_number:
+                    Number(
+                        itinerary.day_number
+                    ),
+
+                title:
+                    itinerary.title.trim(),
+
+                description:
+                    itinerary.description?.trim() ||
+                    null,
+
+                accommodation:
+                    itinerary.accommodation?.trim() ||
+                    null,
+
+                breakfast_included:
+                    Boolean(
+                        itinerary.breakfast_included
+                    ),
+
+                lunch_included:
+                    Boolean(
+                        itinerary.lunch_included
+                    ),
+
+                dinner_included:
+                    Boolean(
+                        itinerary.dinner_included
+                    ),
+            };
+
+            await createPackageItinerary(
+                packageId,
+                itineraryData
+            );
+        }
     }
-}
+
+    // --------------------------------------------------
+    // Submit package
+    // --------------------------------------------------
 
     async function handleSubmit(event) {
         event.preventDefault();
 
         setError("");
+        setCustomFieldErrors({});
+        setOfferErrors({});
 
         setPricingErrors({});
         setDepartureErrors({});
+        setItineraryErrors({});
+
+        // ----------------------------------------------
+        // Validate basic form
+        // ----------------------------------------------
 
         const isFormValid =
             validateForm();
@@ -546,6 +746,10 @@ export default function PackageCreate() {
             return;
         }
 
+        // ----------------------------------------------
+        // Validate pricing
+        // ----------------------------------------------
+
         const isPricingValid =
             validatePricing();
 
@@ -558,7 +762,12 @@ export default function PackageCreate() {
             return;
         }
 
-        const areDeparturesValid = validateDepartures();
+        // ----------------------------------------------
+        // Validate departures
+        // ----------------------------------------------
+
+        const areDeparturesValid =
+            validateDepartures();
 
         if (!areDeparturesValid) {
             window.scrollTo({
@@ -568,6 +777,10 @@ export default function PackageCreate() {
 
             return;
         }
+
+        // ----------------------------------------------
+        // Validate itineraries
+        // ----------------------------------------------
 
         const areItinerariesValid =
             validateItineraries();
@@ -583,6 +796,10 @@ export default function PackageCreate() {
 
         try {
             setSubmitting(true);
+
+            // ------------------------------------------
+            // Package payload
+            // ------------------------------------------
 
             const packageData = {
                 ...formData,
@@ -607,12 +824,32 @@ export default function PackageCreate() {
                         (id) => Number(id)
                     ),
 
+                // Explicit media relationship
                 featured_media_id:
-                    featuredMediaId,
+                    featuredMediaId
+                        ? Number(
+                              featuredMediaId
+                          )
+                        : null,
 
                 gallery_media_ids:
-                    galleryMediaIds,
+                    Array.isArray(
+                        galleryMediaIds
+                    )
+                        ? galleryMediaIds
+                              .filter(Boolean)
+                              .map(
+                                  (mediaId) =>
+                                      Number(
+                                          mediaId
+                                      )
+                              )
+                        : [],
             };
+
+            // ------------------------------------------
+            // Create package
+            // ------------------------------------------
 
             const response =
                 await createPackage(
@@ -630,22 +867,49 @@ export default function PackageCreate() {
                 );
             }
 
-            if (pricingTiers.length > 0) {
+            // ------------------------------------------
+            // Save pricing
+            // ------------------------------------------
+
+            if (
+                pricingTiers.length > 0
+            ) {
                 await savePricingTiers(
                     packageId
                 );
             }
 
-            if (departures.length > 0) {
-                await saveDepartures(packageId);
+            // ------------------------------------------
+            // Save departures
+            // ------------------------------------------
+
+            if (
+                departures.length > 0
+            ) {
+                await saveDepartures(
+                    packageId
+                );
             }
 
-            if (itineraries.length > 0) {
-                await saveItineraries(packageId);
+            // ------------------------------------------
+            // Save itineraries
+            // ------------------------------------------
+
+            if (
+                itineraries.length > 0
+            ) {
+                await saveItineraries(
+                    packageId
+                );
             }
 
+            // ------------------------------------------
+            // Navigate to package show
+            // ------------------------------------------
 
-            navigate(`/admin/packages/${packageId}`);
+            navigate(
+                `/admin/packages/${packageId}`
+            );
         } catch (err) {
             console.error(
                 "Package creation error:",
@@ -675,18 +939,30 @@ export default function PackageCreate() {
         }
     }
 
+    // --------------------------------------------------
+    // Media change handler
+    // --------------------------------------------------
+
     function handleMediaChange({
         featured_media_id,
         gallery_media_ids,
     }) {
         setFeaturedMediaId(
-            featured_media_id
+            featured_media_id || null
         );
 
         setGalleryMediaIds(
-            gallery_media_ids
+            Array.isArray(
+                gallery_media_ids
+            )
+                ? gallery_media_ids
+                : []
         );
     }
+
+    // --------------------------------------------------
+    // Loading state
+    // --------------------------------------------------
 
     if (loading) {
         return (
@@ -697,6 +973,10 @@ export default function PackageCreate() {
             </div>
         );
     }
+
+    // --------------------------------------------------
+    // Render
+    // --------------------------------------------------
 
     return (
         <div className="mx-auto max-w-7xl space-y-6 pb-12">
@@ -742,7 +1022,10 @@ export default function PackageCreate() {
                 onSubmit={handleSubmit}
                 className="space-y-6"
             >
-                {/* 1. Basic Package Information */}
+                {/* ---------------------------------- */}
+                {/* Basic Package Information */}
+                {/* ---------------------------------- */}
+
                 <PackageForm
                     formData={formData}
                     setFormData={setFormData}
@@ -753,7 +1036,10 @@ export default function PackageCreate() {
                     submitting={submitting}
                 />
 
-                {/* 2. Package Media */}
+                {/* ---------------------------------- */}
+                {/* Package Media */}
+                {/* ---------------------------------- */}
+
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
                     <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-900">
                         Package Media
@@ -772,7 +1058,10 @@ export default function PackageCreate() {
                     />
                 </div>
 
-                {/* 3. Custom Fields */}
+                {/* ---------------------------------- */}
+                {/* Custom Fields */}
+                {/* ---------------------------------- */}
+
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
                     <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-900">
                         Additional Information
@@ -791,7 +1080,10 @@ export default function PackageCreate() {
                     />
                 </div>
 
-                {/* 4. Pricing */}
+                {/* ---------------------------------- */}
+                {/* Pricing */}
+                {/* ---------------------------------- */}
+
                 <PackagePricingBuilder
                     pricingTiers={
                         pricingTiers
@@ -804,7 +1096,10 @@ export default function PackageCreate() {
                     }
                 />
 
-                {/* 5. Departures */}
+                {/* ---------------------------------- */}
+                {/* Departures */}
+                {/* ---------------------------------- */}
+
                 <PackageDepartureBuilder
                     departures={
                         departures
@@ -817,13 +1112,42 @@ export default function PackageCreate() {
                     }
                 />
 
+                {/* ---------------------------------- */}
+                {/* Itineraries */}
+                {/* ---------------------------------- */}
+
                 <PackageItineraryBuilder
-                    itineraries={itineraries}
-                    setItineraries={setItineraries}
-                    errors={itineraryErrors}
+                    itineraries={
+                        itineraries
+                    }
+                    setItineraries={
+                        setItineraries
+                    }
+                    errors={
+                        itineraryErrors
+                    }
                 />
 
+                {/* ---------------------------------- */}
+                {/* Offers */}
+                {/* ---------------------------------- */}
+
+                <PackageOfferSelector
+                    selectedOfferIds={
+                        selectedOfferIds
+                    }
+                    setSelectedOfferIds={
+                        setSelectedOfferIds
+                    }
+                    errors={
+                        offerErrors
+                    }
+                />
+
+                {/* ---------------------------------- */}
                 {/* Action Footer */}
+                {/* ---------------------------------- */}
+
                 <div className="flex items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-xs">
                     <button
                         type="button"

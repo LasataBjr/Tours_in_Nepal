@@ -354,6 +354,7 @@ export default function PackageIndexAdmin() {
 
                                                 <button
                                                     type="button"
+                                                    onClick={() => navigate(`/admin/packages/edit/${pkg.id}`) }
                                                     className="rounded-md border border-blue-200 px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50"
                                                 >
                                                     Edit
