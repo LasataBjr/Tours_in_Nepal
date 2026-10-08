@@ -1,19 +1,9 @@
 import { useEffect, useState } from "react";
-import {
-    useNavigate,
-    useParams,
-} from "react-router-dom";
-
+import { useNavigate, useParams, } from "react-router-dom";
 import api from "../../../../../api/axios";
 import { ENDPOINTS } from "../../../../../api/endpoints";
-
-import {
-    getPackage,
-    updatePackage,
-} from "../services/packageService";
-
+import { getPackage, updatePackage, } from "../services/packageService";
 import { usePageTitle } from "../../../context/PageTitleContext";
-
 import PackageForm from "../components/PackageForm";
 import PackageMediaManager from "../components/PackageMediaManager";
 import PackageCustomFields from "../components/PackageCustomFields";
@@ -46,59 +36,37 @@ export default function PackageEdit() {
         destination_ids: [],
     });
 
-    const [categories, setCategories] =
-        useState([]);
-
-    const [destinations, setDestinations] =
-        useState([]);
+    const [categories, setCategories] = useState([]);
+    const [destinations, setDestinations] = useState([]);
 
     // --------------------------------------------------
     // Media
     // --------------------------------------------------
 
-    const [featuredMediaId, setFeaturedMediaId] =
-        useState(null);
+    const [featuredMediaId, setFeaturedMediaId] = useState(null);
+    const [galleryMediaIds, setGalleryMediaIds] = useState([]);
 
-    const [galleryMediaIds, setGalleryMediaIds] =
-        useState([]);
-
-    /*
-     * This is only used to give PackageMediaManager
-     * the actual media objects when editing.
-     *
-     * IMPORTANT:
-     * We do NOT use [] as a default prop in
-     * PackageMediaManager because that creates a
-     * new array on every render.
-     */
-    const [initialMediaList, setInitialMediaList] =
-        useState([]);
+    /*This is only used to give PackageMediaManager the actual media objects when editing. */
+    const [initialMediaList, setInitialMediaList] = useState([]);
 
     // --------------------------------------------------
     // Custom fields
     // --------------------------------------------------
 
-    const [customFieldValues, setCustomFieldValues] =
-        useState({});
-
-    const [customFieldErrors, setCustomFieldErrors] =
-        useState({});
+    const [customFieldValues, setCustomFieldValues] = useState({});
+    const [customFieldErrors, setCustomFieldErrors] = useState({});
 
     // --------------------------------------------------
     // Page state
     // --------------------------------------------------
 
-    const [loading, setLoading] =
-        useState(true);
+    const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
 
-    const [submitting, setSubmitting] =
-        useState(false);
+    const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
 
-    const [error, setError] =
-        useState("");
-
-    const [errors, setErrors] =
-        useState({});
+    const [errors, setErrors] = useState({});
 
     // --------------------------------------------------
     // Load package
@@ -109,6 +77,7 @@ export default function PackageEdit() {
             try {
                 setLoading(true);
                 setError("");
+                setSuccess("");
 
                 const [
                     packageResponse,
@@ -211,9 +180,7 @@ export default function PackageEdit() {
                             packageData.destinations
                         )
                             ? packageData.destinations.map(
-                                  (
-                                      destination
-                                  ) =>
+                                  (destination) =>
                                       destination.id
                               )
                             : [],
@@ -256,13 +223,8 @@ export default function PackageEdit() {
                         ? packageData.gallery_media_ids
                         : [];
 
-                setFeaturedMediaId(
-                    coverId
-                );
-
-                setGalleryMediaIds(
-                    galleryIds
-                );
+                setFeaturedMediaId(coverId);
+                setGalleryMediaIds(galleryIds);
 
                 // --------------------------------------
                 // Build media object list
@@ -337,9 +299,7 @@ export default function PackageEdit() {
                     );
                 }
 
-                setInitialMediaList(
-                    mediaObjects
-                );
+                setInitialMediaList(mediaObjects);
 
                 // --------------------------------------
                 // Custom fields
@@ -454,6 +414,7 @@ export default function PackageEdit() {
         event.preventDefault();
 
         setError("");
+        setSuccess("");
         setCustomFieldErrors({});
 
         if (!validateForm()) {
@@ -584,12 +545,21 @@ export default function PackageEdit() {
             }
 
             // ------------------------------------------
-            // Navigate to package show
+            // Success message
             // ------------------------------------------
 
-            navigate(
-                `/admin/packages/${id}`
+            setSuccess(
+                "Package updated successfully. Redirecting to packages..."
             );
+
+            // ------------------------------------------
+            // Return to package index
+            // ------------------------------------------
+
+            setTimeout(() => {
+                navigate("/admin/packages");
+            }, 1500);
+
         } catch (err) {
             console.error(
                 "Package update error:",
@@ -698,6 +668,7 @@ export default function PackageEdit() {
     return (
         <div className="mx-auto max-w-7xl space-y-6 pb-12">
             {/* Header */}
+
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <button
@@ -729,9 +700,18 @@ export default function PackageEdit() {
             </div>
 
             {/* General Error */}
+
             {error && (
                 <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700 shadow-xs">
                     {error}
+                </div>
+            )}
+
+            {/* Success Message */}
+
+            {success && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-medium text-emerald-700 shadow-xs">
+                    {success}
                 </div>
             )}
 
@@ -820,11 +800,16 @@ export default function PackageEdit() {
 
                     <button
                         type="submit"
-                        disabled={submitting}
+                        disabled={
+                            submitting ||
+                            Boolean(success)
+                        }
                         className="rounded-xl bg-brand-blue px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
                     >
                         {submitting
                             ? "Saving Changes..."
+                            : success
+                            ? "Updated Successfully"
                             : "Save Changes"}
                     </button>
                 </div>
@@ -832,3 +817,4 @@ export default function PackageEdit() {
         </div>
     );
 }
+

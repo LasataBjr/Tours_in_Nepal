@@ -422,10 +422,8 @@ class PackageController extends Controller
                 $package->destinations()->sync($destinationData);
             }
 
-            /* COVER IMAGE SYNCHRONIZATION        
-            * Only synchronize the cover when featured_media_id
-            * is included in the request.*/
-            if ($request->has('featured_media_id')) {
+            /* COVER IMAGE SYNCHRONIZATION */
+            if (array_key_exists('featured_media_id', $validated)) {
 
                 // Remove existing cover
                 $package->mediaAttachments()
@@ -433,20 +431,17 @@ class PackageController extends Controller
                     ->delete();
 
                 // Add new cover if one was selected
-                if ($request->filled('featured_media_id')) {
+                if (!empty($validated['featured_media_id'])) {
                     $package->mediaAttachments()->create([
-                        'media_id' => $request->input('featured_media_id'),
+                        'media_id' => $validated['featured_media_id'],
                         'collection' => 'cover',
                         'sort_order' => 0,
                     ]);
                 }
             }
 
-
-            /* GALLERY IMAGES
-            * Only synchronize the gallery when gallery_media_ids
-            * is included in the request. */
-            if ($request->has('gallery_media_ids')) {
+            /* GALLERY IMAGES: Only synchronize the gallery when gallery_media_ids is included in the request. */
+            if (array_key_exists('gallery_media_ids', $validated)) {
 
                 // Remove existing gallery attachments
                 $package->mediaAttachments()
@@ -454,7 +449,7 @@ class PackageController extends Controller
                     ->delete();
 
                 // Add submitted gallery images
-                $galleryMediaIds = $request->input('gallery_media_ids', []);
+                $galleryMediaIds = $validated['gallery_media_ids'] ?? [];
 
                 foreach ($galleryMediaIds as $index => $mediaId) {
                     $package->mediaAttachments()->create([

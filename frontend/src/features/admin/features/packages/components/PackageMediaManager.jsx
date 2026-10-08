@@ -1,262 +1,441 @@
-import { useState } from "react";
-
-import { uploadPackageMedia } from "../services/packageMediaService";
+import { useState, useEffect } from "react";
+import MediaLibraryModal from "../../media/components/MediaLibraryModal";
 
 export default function PackageMediaManager({
     featuredMediaId,
     galleryMediaIds = [],
+    initialMedia,
     onChange,
 }) {
-    const [uploading, setUploading] = useState(false);
-    const [error, setError] = useState("");
+    const [media, setMedia] = useState(
+        Array.isArray(initialMedia)
+            ? initialMedia
+            : []
+    );
 
-    const [media, setMedia] = useState([]);
+    const [localFeaturedMediaId, setLocalFeaturedMediaId] =
+        useState(
+            featuredMediaId || null
+        );
+
+    const [isModalOpen, setIsModalOpen] =
+        useState(false);
 
     /*
-     * Handle image selection
-     */
-    async function handleFileChange(event) {
-        const files = Array.from(event.target.files || []);
+    |--------------------------------------------------------------------------
+    | Sync Initial Media
+    |--------------------------------------------------------------------------
+    */
 
-        if (files.length === 0) {
+    useEffect(() => {
+        if (Array.isArray(initialMedia)) {
+            setMedia(initialMedia);
+        }
+    }, [initialMedia]);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Sync Featured ID From Parent
+    |--------------------------------------------------------------------------
+    */
+
+    useEffect(() => {
+        setLocalFeaturedMediaId(
+            featuredMediaId || null
+        );
+    }, [featuredMediaId]);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notify Parent
+    |--------------------------------------------------------------------------
+    */
+
+    function notifyParent(
+        updatedMedia,
+        featuredId
+    ) {
+        if (!onChange) {
             return;
         }
 
-        setError("");
-        setUploading(true);
+        const normalizedFeaturedId =
+            featuredId
+                ? Number(featuredId)
+                : null;
 
-        try {
-            const uploadedMedia = [];
-
-            for (const file of files) {
-                if (!file.type.startsWith("image/")) {
-                    continue;
-                }
-
-                const response = await uploadPackageMedia(file);
-
-                const uploaded =
-                    response.data ||
-                    response.media ||
-                    response;
-
-                uploadedMedia.push({
-                    id: uploaded.id,
-                    url: uploaded.url,
-                    alt_text: uploaded.alt_text || "",
-                    caption: uploaded.caption || "",
-                });
-            }
-
-            const updatedMedia = [...media, ...uploadedMedia];
-
-            setMedia(updatedMedia);
-
-            /*
-             * If there is no featured image yet,
-             * automatically make the first uploaded image
-             * the featured image.
-             */
-            let newFeaturedId = featuredMediaId;
-
-            if (!newFeaturedId && updatedMedia.length > 0) {
-                newFeaturedId = updatedMedia[0].id;
-            }
-
-            /*
-             * All other images become gallery images.
-             */
-            const newGalleryIds = updatedMedia
-                .filter((item) => item.id !== newFeaturedId)
-                .map((item) => item.id);
-
-            onChange({
-                featured_media_id: newFeaturedId,
-                gallery_media_ids: newGalleryIds,
-            });
-        } catch (err) {
-            console.error("Media upload error:", err);
-
-            setError(
-                err.response?.data?.message ||
-                "Failed to upload one or more images."
+        const galleryIds = updatedMedia
+            .map((item) => Number(item.id))
+            .filter(
+                (id) =>
+                    id !== normalizedFeaturedId
             );
-        } finally {
-            setUploading(false);
-
-            /*
-             * Reset input so selecting the same file again
-             * will trigger onChange.
-             */
-            event.target.value = "";
-        }
-    }
-
-    /*
-     * Select an image as the featured image.
-     */
-    function handleSetFeatured(id) {
-        const newGalleryIds = media
-            .filter((item) => item.id !== id)
-            .map((item) => item.id);
 
         onChange({
-            featured_media_id: id,
-            gallery_media_ids: newGalleryIds,
+            featured_media_id:
+                normalizedFeaturedId,
+
+            gallery_media_ids:
+                galleryIds,
         });
     }
 
     /*
-     * Remove an image from the current selection.
-     */
-    function handleRemove(id) {
-        const updatedMedia = media.filter(
-            (item) => item.id !== id
-        );
+    |--------------------------------------------------------------------------
+    | Add Media
+    |--------------------------------------------------------------------------
+    */
+
+    function handleMediaSelected(
+        selectedItems
+    ) {
+        const updatedMedia = [...media];
+
+        selectedItems.forEach((item) => {
+            const alreadyExists =
+                updatedMedia.some(
+                    (mediaItem) =>
+                        Number(mediaItem.id) ===
+                        Number(item.id)
+                );
+
+            if (!alreadyExists) {
+                updatedMedia.push(item);
+            }
+        });
 
         setMedia(updatedMedia);
 
-        let newFeaturedId = featuredMediaId;
+        /*
+         * IMPORTANT:
+         *
+         * Adding media does NOT create
+         * a featured image.
+         */
+
+        notifyParent(
+            updatedMedia,
+            localFeaturedMediaId
+        );
+
+        setIsModalOpen(false);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Remove Media
+    |--------------------------------------------------------------------------
+    */
+
+    function handleRemoveMedia(id) {
+        const normalizedId = Number(id);
+
+        const updatedMedia =
+            media.filter(
+                (item) =>
+                    Number(item.id) !==
+                    normalizedId
+            );
+
+        setMedia(updatedMedia);
 
         /*
          * If the removed image was featured,
-         * make the first remaining image featured.
+         * remove featured status.
          */
-        if (id === featuredMediaId) {
-            newFeaturedId =
-                updatedMedia.length > 0
-                    ? updatedMedia[0].id
-                    : null;
-        }
 
-        const newGalleryIds = updatedMedia
-            .filter((item) => item.id !== newFeaturedId)
-            .map((item) => item.id);
+        const updatedFeaturedId =
+            Number(localFeaturedMediaId) ===
+            normalizedId
+                ? null
+                : localFeaturedMediaId;
 
-        onChange({
-            featured_media_id: newFeaturedId,
-            gallery_media_ids: newGalleryIds,
-        });
+        setLocalFeaturedMediaId(
+            updatedFeaturedId
+        );
+
+        notifyParent(
+            updatedMedia,
+            updatedFeaturedId
+        );
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Set Featured
+    |--------------------------------------------------------------------------
+    */
+
+    function handleSetFeatured(id) {
+        const normalizedId = Number(id);
+
+        const exists = media.some(
+            (item) =>
+                Number(item.id) ===
+                normalizedId
+        );
+
+        if (!exists) {
+            console.warn(
+                "Cannot set featured media. Media does not exist:",
+                id
+            );
+
+            return;
+        }
+
+        /*
+         * Update local state immediately.
+         */
+
+        setLocalFeaturedMediaId(
+            normalizedId
+        );
+
+        /*
+         * Tell parent.
+         */
+
+        notifyParent(
+            media,
+            normalizedId
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Remove Featured
+    |--------------------------------------------------------------------------
+    */
+
+    function handleRemoveFeatured() {
+        setLocalFeaturedMediaId(null);
+
+        notifyParent(
+            media,
+            null
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Render
+    |--------------------------------------------------------------------------
+    */
+
     return (
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="space-y-4">
 
             {/* Header */}
-            <div className="mb-5">
-                <h2 className="text-lg font-semibold text-gray-900">
-                    Package Media
-                </h2>
 
-                <p className="mt-1 text-sm text-gray-500">
-                    Upload a cover image and gallery images for this package.
-                </p>
-            </div>
+            <div className="flex items-center justify-between">
 
-            {/* Upload */}
-            <div className="mb-6">
-                <label
-                    htmlFor="package-media-upload"
-                    className="inline-flex cursor-pointer items-center rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
-                >
-                    {uploading ? "Uploading..." : "Upload Images"}
-                </label>
+                <div>
+                    <h3 className="text-sm font-semibold text-slate-900">
+                        Manage Media Files
+                    </h3>
 
-                <input
-                    id="package-media-upload"
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleFileChange}
-                    disabled={uploading}
-                    className="hidden"
-                />
-
-                <p className="mt-2 text-xs text-gray-500">
-                    You can select multiple images at once.
-                </p>
-            </div>
-
-            {/* Error */}
-            {error && (
-                <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                    {error}
-                </div>
-            )}
-
-            {/* Empty state */}
-            {media.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
-                    <p className="text-sm text-gray-500">
-                        No images uploaded yet.
+                    <p className="mt-1 text-xs text-slate-500">
+                        Select images and choose one as the package cover.
                     </p>
                 </div>
+
+                <button
+                    type="button"
+                    onClick={() =>
+                        setIsModalOpen(true)
+                    }
+                    className="rounded-xl bg-brand-blue px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:opacity-90"
+                >
+                    + Add Media
+                </button>
+
+            </div>
+
+            {/* Media */}
+
+            {media.length === 0 ? (
+
+                <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
+
+                    <p className="text-xs font-medium text-slate-500">
+                        No images selected yet
+                    </p>
+
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setIsModalOpen(true)
+                        }
+                        className="mt-2 text-xs font-bold text-brand-blue hover:underline"
+                    >
+                        Browse media library
+                    </button>
+
+                </div>
+
             ) : (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+
                     {media.map((item) => {
+
+                        /*
+                         * ONLY this determines featured status.
+                         */
+
                         const isFeatured =
-                            item.id === featuredMediaId;
+                            Number(item.id) ===
+                            Number(
+                                localFeaturedMediaId
+                            );
+
+                        console.log(
+                            "MEDIA DEBUG:",
+                            {
+                                itemId: item.id,
+                                itemFile:
+                                    item.file_name,
+                                localFeaturedMediaId:
+                                    localFeaturedMediaId,
+                                parentFeaturedMediaId:
+                                    featuredMediaId,
+                                isFeatured:
+                                    isFeatured,
+                            }
+                        );
 
                         return (
+
                             <div
                                 key={item.id}
-                                className={`overflow-hidden rounded-lg border ${
+                                className={`group relative overflow-hidden rounded-xl border bg-slate-100 ${
                                     isFeatured
-                                        ? "border-blue-500 ring-2 ring-blue-100"
-                                        : "border-gray-200"
+                                        ? "border-brand-blue ring-2 ring-brand-blue"
+                                        : "border-slate-200"
                                 }`}
                             >
+
                                 {/* Image */}
-                                <div className="relative aspect-video bg-gray-100">
-                                    <img
-                                        src={item.url}
-                                        alt={item.alt_text || "Package image"}
-                                        className="h-full w-full object-cover"
-                                    />
 
-                                    {isFeatured && (
-                                        <span className="absolute left-2 top-2 rounded-full bg-blue-600 px-3 py-1 text-xs font-medium text-white">
-                                            Featured
-                                        </span>
-                                    )}
-                                </div>
+                                <img
+                                    src={
+                                        item.url ||
+                                        item.path
+                                    }
+                                    alt={
+                                        item.alt_text ||
+                                        "Package media"
+                                    }
+                                    className="h-32 w-full object-cover"
+                                />
 
-                                {/* Actions */}
-                                <div className="p-3">
+                                {/* Featured Badge */}
 
-                                    {!isFeatured && (
+                                {isFeatured && (
+                                    <span className="absolute left-2 top-2 rounded-md bg-brand-blue px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                                        ★ Cover / Featured
+                                    </span>
+                                )}
+
+                                {/* Remove */}
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleRemoveMedia(
+                                            item.id
+                                        )
+                                    }
+                                    className="absolute right-2 top-2 rounded-full bg-red-600 p-1.5 text-white opacity-0 shadow-md transition group-hover:opacity-100"
+                                    title="Remove image"
+                                >
+                                    <svg
+                                        className="h-3.5 w-3.5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth="2"
+                                            d="M6 18L18 6M6 6l12 12"
+                                        />
+                                    </svg>
+                                </button>
+
+                                {/* Featured Controls */}
+
+                                <div className="absolute bottom-0 left-0 right-0 border-t border-slate-200 bg-white/95 p-2">
+
+                                    {isFeatured ? (
+
+                                        <button
+                                            type="button"
+                                            onClick={
+                                                handleRemoveFeatured
+                                            }
+                                            className="w-full rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-600 transition hover:bg-slate-100"
+                                        >
+                                            Remove Featured
+                                        </button>
+
+                                    ) : (
+
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                handleSetFeatured(item.id)
+                                                handleSetFeatured(
+                                                    item.id
+                                                )
                                             }
-                                            className="mb-2 w-full rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
+                                            className="w-full rounded-lg px-2 py-1.5 text-[10px] font-bold text-brand-blue transition hover:bg-blue-50"
                                         >
-                                            Set as Featured
+                                            ★ Set as Featured
                                         </button>
-                                    )}
 
-                                    {isFeatured && (
-                                        <div className="mb-2 rounded-lg bg-blue-50 px-3 py-2 text-center text-sm font-medium text-blue-700">
-                                            Featured / Cover Image
-                                        </div>
                                     )}
-
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            handleRemove(item.id)
-                                        }
-                                        className="w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-                                    >
-                                        Remove
-                                    </button>
 
                                 </div>
+
                             </div>
+
                         );
                     })}
+
                 </div>
+
+            )}
+
+            {/* Media Library */}
+
+            {isModalOpen && (
+
+                <MediaLibraryModal
+                    isOpen={isModalOpen}
+                    onClose={() =>
+                        setIsModalOpen(false)
+                    }
+                    onSelect={(selectedItems) => {
+
+                        const itemsArray =
+                            Array.isArray(
+                                selectedItems
+                            )
+                                ? selectedItems
+                                : [
+                                      selectedItems,
+                                  ];
+
+                        handleMediaSelected(
+                            itemsArray
+                        );
+
+                    }}
+                    multiSelect={true}
+                />
+
             )}
 
         </div>
