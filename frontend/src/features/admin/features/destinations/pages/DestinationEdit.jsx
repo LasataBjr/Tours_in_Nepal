@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -71,12 +70,12 @@ export default function DestinationEdit() {
 
     if (loading) {
         return (
-        <div className="flex items-center justify-center min-h-[400px]">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-blue border-t-transparent" />
-            <span className="ml-3 text-sm font-medium text-text-secondary">Loading destination...</span>
-        </div>
+            <div className="flex items-center justify-center min-h-[400px]">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-blue border-t-transparent" />
+                <span className="ml-3 text-sm font-medium text-text-secondary">Loading destination...</span>
+            </div>
         );
-  }
+    }
 
     if (error && !destination) {
         return (

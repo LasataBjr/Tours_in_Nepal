@@ -38,7 +38,7 @@ class DestinationController extends Controller
         $sortBy = $request->query('sort_by', 'created_at');
         $sortOrder = $request->query('order', 'desc');
 
-        $allowedColumns = ['created_at', 'name', 'country', 'status'];
+        $allowedColumns = ['created_at', 'name', 'country', 'status', 'is_popular'];
         if (!in_array($sortBy, $allowedColumns)) { $sortBy = 'created_at'; }
         if (!in_array($sortOrder, ['asc', 'desc'])) { $sortOrder = 'desc'; }
 
@@ -107,6 +107,7 @@ class DestinationController extends Controller
                 'description' => $destination->description,
                 'country' => $destination->country,
                 'status' => (bool) $destination->status,
+                'is_popular' => (bool) $destination->is_popular,
                 'packages' => $destination->packages,
                 'custom_fields' => $customFields,
                 'media' => [
@@ -132,6 +133,7 @@ class DestinationController extends Controller
             'description' => 'nullable|string',
             'country' => 'required|string|max:100',
             'status' => 'required|boolean',
+            'is_popular' => 'nullable|boolean',
 
             // Media
             'featured_media_id' => 'nullable|integer|exists:media,id',
@@ -148,19 +150,20 @@ class DestinationController extends Controller
         }
 
         try {
-            $destination = \DB::transaction(function () use ($request, $validator) {
+            $destination = DB::transaction(function () use ($request, $validator) {
 
                 // Create destination
-                $destination = Destination::create(
-                    $validator->safe()->only([
+                $destination = Destination::create([
+                    ...$validator->safe()->only([
                         'name',
                         'slug',
                         'short_description',
                         'description',
                         'country',
                         'status',
-                    ])
-                );
+                    ]),
+                    'is_popular' => $request->boolean('is_popular', false),
+                ]);
 
                 /*
                 * Attach featured image as cover
@@ -222,6 +225,7 @@ class DestinationController extends Controller
             'description' => 'nullable|string',
             'country' => 'required|string|max:100',
             'status' => 'required|boolean',
+            'is_popular' => 'nullable|boolean',
 
             // Media
             'featured_media_id' => 'nullable|integer|exists:media,id',
@@ -238,30 +242,27 @@ class DestinationController extends Controller
         }
 
         try {
-            \DB::transaction(function () use ($request, $validator, $destination) {
+            DB::transaction(function () use ($request, $validator, $destination) {
 
                 /*
                 * Update normal destination fields
                 */
-                $destination->update(
-                    $validator->safe()->only([
+                $destination->update([
+                    ...$validator->safe()->only([
                         'name',
                         'slug',
                         'short_description',
                         'description',
                         'country',
                         'status',
-                    ])
-                );
+                    ]),
+                    'is_popular' => $request->boolean('is_popular', false),
+                ]);
 
                 /*
                 * ---------------------------------------------------------
                 * COVER IMAGE
                 * ---------------------------------------------------------
-                *
-                * If a featured image was submitted:
-                * 1. Remove the old cover attachment.
-                * 2. Attach the new image as cover.
                 */
                 if ($request->has('featured_media_id')) {
 
@@ -282,9 +283,6 @@ class DestinationController extends Controller
                 * ---------------------------------------------------------
                 * GALLERY IMAGES
                 * ---------------------------------------------------------
-                *
-                * Only synchronize the gallery when gallery_media_ids
-                * is included in the request.
                 */
                 if ($request->has('gallery_media_ids')) {
 
@@ -308,7 +306,6 @@ class DestinationController extends Controller
 
             /*
             * Reload destination with its media relationships
-            * so the frontend receives the latest information.
             */
             $destination->load([
                 'mediaAttachments.media',
@@ -340,7 +337,6 @@ class DestinationController extends Controller
      */
     public function destroy(Destination $destination): JsonResponse
     {
-        // Business Rule Protection Gate: Deactivating avoids breaking active child package links
         if (!$destination->status) {
             return response()->json([
                 'success' => false,

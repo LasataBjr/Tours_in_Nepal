@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
     FiSave,
@@ -37,6 +36,7 @@ export default function DestinationForm({
         country: initialData.country || "",
         description: initialData.description || "",
         status: initialData.status ?? true,
+        is_popular: initialData.is_popular ?? false, // <-- Added is_popular state
         featured_media_id:
             initialData.featured_media_id ||
             initialData.media?.cover?.id ||
@@ -269,6 +269,7 @@ export default function DestinationForm({
             ...formData,
             status: formData.status === true ||
                 formData.status === "true",
+            is_popular: Boolean(formData.is_popular), // Ensure boolean conversion
             featured_media_id:
                 formData.featured_media_id || null,
             gallery_media_ids: formData.gallery_media_ids,
@@ -521,6 +522,27 @@ export default function DestinationForm({
                                 <option value="true">Active</option>
                                 <option value="false">Inactive</option>
                             </select>
+                        </div>
+
+                        {/* Is Popular Checkbox Toggle */}
+                        <div className="pt-2 border-t border-slate-100">
+                            <label className="flex items-center gap-3 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    name="is_popular"
+                                    checked={Boolean(formData.is_popular)}
+                                    onChange={(e) =>
+                                        setFormData((prev) => ({
+                                            ...prev,
+                                            is_popular: e.target.checked,
+                                        }))
+                                    }
+                                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                />
+                                <span className="text-xs font-semibold text-slate-700">
+                                    Mark as Popular Destination (Featured on Homepage)
+                                </span>
+                            </label>
                         </div>
                     </section>
 

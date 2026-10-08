@@ -120,10 +120,22 @@ export default function DestinationDetails() {
         {/* About + Good to know, side by side, no bordered card wrapper */}
         <div className="mb-14 grid grid-cols-1 gap-10 lg:grid-cols-3">
           <div className="space-y-3 lg:col-span-2">
-            <h2 className="text-lg font-semibold text-deep-navy">About this region</h2>
-            <p className="leading-relaxed text-text-secondary">
-              {destination.description || destination.short_description}
-            </p>
+            <h2 className="text-lg font-semibold text-deep-navy">
+              About this region
+            </h2>
+
+            {destination.description ? (
+              <div
+                className="prose prose-slate max-w-none leading-relaxed text-text-secondary"
+                dangerouslySetInnerHTML={{
+                  __html: destination.description,
+                }}
+              />
+            ) : (
+              <p className="leading-relaxed text-text-secondary">
+                {destination.short_description || "No description available."}
+              </p>
+            )}
           </div>
 
           <DestinationQuickFacts customFields={customFields} />
