@@ -189,11 +189,10 @@ Route::prefix('v1')->group(function () {
 
             // Testimonials
             Route::get('/testimonials', [AdminTestimonialController::class, 'index']);
-            Route::get('/testimonials/{id}', [AdminTestimonialController::class, 'show']);
+            Route::get('/testimonials/{testimonial}', [AdminTestimonialController::class, 'show']);
             Route::post('/testimonials', [AdminTestimonialController::class, 'store']);
-            Route::match(['put', 'patch'], '/testimonials/{id}', [AdminTestimonialController::class, 'update']);
-            Route::delete('/testimonials/{id}', [AdminTestimonialController::class, 'destroy']);
-
+            Route::match(['put', 'patch'], '/testimonials/{testimonial}', [AdminTestimonialController::class, 'update']);
+            Route::delete('/testimonials/{testimonial}', [AdminTestimonialController::class, 'destroy']);
 
         });
     });

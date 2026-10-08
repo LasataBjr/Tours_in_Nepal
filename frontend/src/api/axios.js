@@ -9,10 +9,11 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
+    // Read from sessionStorage instead of localStorage
     const token =
-      localStorage.getItem('auth_token') ||
-      localStorage.getItem('token') ||
-      localStorage.getItem('admin_token');
+      sessionStorage.getItem('auth_token') ||
+      sessionStorage.getItem('token') ||
+      sessionStorage.getItem('admin_token');
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -21,6 +22,19 @@ api.interceptors.request.use(
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      sessionStorage.clear(); // Clear session storage on unauthorized
+      if (!window.location.pathname.includes('/admin/login')) {
+        window.location.href = '/admin/login';
+      }
+    }
+    return Promise.reject(error);
+  }
 );
 
 export default api;

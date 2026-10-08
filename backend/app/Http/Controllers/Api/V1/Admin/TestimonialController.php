@@ -32,10 +32,11 @@ class TestimonialController extends Controller
         $validated = $request->validate([
             'package_id' => 'nullable|exists:packages,id',
             'author_name' => 'required|string|max:255',
+            'author_avatar' => 'nullable|string|max:2048',
             'author_country' => 'required|string|max:255',
             'rating' => 'required|integer|min:1|max:5',
             'content' => 'required|string',
-            'travel_date' => 'nullable|string|max:100',
+            'travel_date' => 'nullable|date',
             'is_featured' => 'boolean',
             'status' => 'boolean',
         ]);
@@ -54,10 +55,11 @@ class TestimonialController extends Controller
         $validated = $request->validate([
             'package_id' => 'nullable|exists:packages,id',
             'author_name' => 'required|string|max:255',
+            'author_avatar' => 'nullable|string|max:2048',
             'author_country' => 'required|string|max:255',
             'rating' => 'required|integer|min:1|max:5',
             'content' => 'required|string',
-            'travel_date' => 'nullable|string|max:100',
+            'travel_date' => 'nullable|date',
             'is_featured' => 'boolean',
             'status' => 'boolean',
         ]);
