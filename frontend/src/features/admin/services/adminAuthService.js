@@ -1,12 +1,12 @@
-
 import api from "../../../api/axios";
 import { ENDPOINTS } from "../../../api/endpoints";
 
 const TOKEN_KEY = "auth_token";
+const USER_KEY = "admin_user";
 
 const adminAuthService = {
-    //Calls the service, then saves the user in React and local storage
-     async login(credentials) {
+    // Calls the service, then saves the token in session storage
+    async login(credentials) {
         const response = await api.post(
             ENDPOINTS.ADMIN.LOGIN,
             credentials
@@ -15,30 +15,32 @@ const adminAuthService = {
         const { token, user } = response.data.data;
 
         if (!token || !user) {
-        throw new Error("Invalid login response from server.");
+            throw new Error("Invalid login response from server.");
         }
 
         if (user.status !== "active") {
-        throw new Error("This account is not active.");
+            throw new Error("This account is not active.");
         }
 
-        localStorage.setItem(TOKEN_KEY, token);
+        // Use sessionStorage instead of localStorage
+        sessionStorage.setItem(TOKEN_KEY, token);
+        sessionStorage.setItem(USER_KEY, JSON.stringify(user));
 
         return user;
     },
 
-    //Calls Laravel and clears the local session
+    // Calls Laravel and clears the session storage
     async logout() {
         try {
-        await api.post(ENDPOINTS.ADMIN.LOGOUT);
+            await api.post(ENDPOINTS.ADMIN.LOGOUT);
         } finally {
-            localStorage.removeItem(TOKEN_KEY);
-            localStorage.removeItem("admin_user");
+            sessionStorage.removeItem(TOKEN_KEY);
+            sessionStorage.removeItem(USER_KEY);
         }
     },
 
     getToken() {
-        return localStorage.getItem(TOKEN_KEY);
+        return sessionStorage.getItem(TOKEN_KEY);
     },
 
     isAuthenticated() {

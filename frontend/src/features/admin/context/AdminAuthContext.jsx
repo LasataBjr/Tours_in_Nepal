@@ -9,16 +9,17 @@ import adminAuthService from "../services/adminAuthService";
 
 const AdminAuthContext = createContext(null);
 const USER_KEY = "admin_user";
-const TOKEN_KEY = "auth_token"; // Match whatever key your service uses
+const TOKEN_KEY = "auth_token";
 
 export function AdminAuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem(USER_KEY);
+    // Use sessionStorage instead of localStorage
+    const savedUser = sessionStorage.getItem(USER_KEY);
 
     try {
       return savedUser ? JSON.parse(savedUser) : null;
     } catch {
-      localStorage.removeItem(USER_KEY);
+      sessionStorage.removeItem(USER_KEY);
       return null;
     }
   });
@@ -31,33 +32,20 @@ export function AdminAuthProvider({ children }) {
 
     if (!token) {
       setUser(null);
-      localStorage.removeItem(USER_KEY);
+      sessionStorage.removeItem(USER_KEY);
     }
 
     setLoading(false);
   }, []);
 
-  // Synchronize logout across multiple browser tabs
-  useEffect(() => {
-    const handleStorageChange = (event) => {
-      // If auth_token is removed or cleared in another tab, log out here too
-      if (event.key === TOKEN_KEY && !event.newValue) {
-        localStorage.removeItem(USER_KEY);
-        setUser(null);
-      }
-    };
-
-    window.addEventListener("storage", handleStorageChange);
-
-    return () => {
-      window.removeEventListener("storage", handleStorageChange);
-    };
-  }, []);
+  // Note: sessionStorage is isolated per tab, so window "storage" 
+  // event listeners are no longer needed across tabs.
 
   const login = async (credentials) => {
     const loggedInUser = await adminAuthService.login(credentials);
 
-    localStorage.setItem(USER_KEY, JSON.stringify(loggedInUser));
+    // Save user data in sessionStorage
+    sessionStorage.setItem(USER_KEY, JSON.stringify(loggedInUser));
     setUser(loggedInUser);
 
     return loggedInUser;
@@ -67,8 +55,8 @@ export function AdminAuthProvider({ children }) {
     try {
       await adminAuthService.logout();
     } finally {
-      localStorage.removeItem(USER_KEY);
-      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(USER_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
       setUser(null);
     }
   };

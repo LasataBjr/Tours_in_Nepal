@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAdminAuth } from "../../features/admin/context/AdminAuthContext";
+import faviconLogo from "../../assets/images/favicon-48x48.png";
 
 function MailIcon() {
   return (
@@ -61,18 +62,31 @@ export default function AdminLogin() {
 
   return (
     <div className="flex min-h-screen">
-      {/* Left brand panel — hidden on small screens */}
-      <div className="relative hidden w-1/2 flex-col justify-between bg-primary-btn p-12 lg:flex">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary-btn to-deep-navy opacity-90" />
-        <div className="relative flex items-center gap-3">
-          <img src="../assets/images/favicon-48x48.png" alt="" className="h-9 w-9" />
-          <span className="text-lg font-semibold text-white">Tours in Nepal</span>
+      {/* Left animated brand panel */}
+      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-primary-btn p-12 lg:flex">
+        {/* Animated Background Gradients & Floating Glows */}
+        <div className="absolute inset-0 bg-gradient-to-tr from-blue-900 via-indigo-900 to-emerald-800 opacity-95 animate-pulse duration-1000" />
+        
+        {/* Decorative Floating Circles */}
+        <div className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl animate-bounce duration-1000" />
+        <div className="absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-blue-400/20 blur-3xl" />
+
+        {/* Content Header with Enhanced Favicon Contrast */}
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 p-1.5 backdrop-blur-md border border-white/20 shadow-lg">
+            <img src={faviconLogo} alt="Tours in Nepal" className="h-full w-full object-contain" />
+          </div>
+          <span className="text-lg font-semibold tracking-wide text-white">Tours in Nepal</span>
         </div>
-        <div className="relative">
-          <p className="mb-3 text-2xl font-bold leading-snug text-white">
+
+        {/* Main Banner Text with Fade-in Animation */}
+        <div className="relative z-10 transition-all duration-700 transform translate-y-0">
+          <p className="mb-3 text-3xl font-extrabold leading-snug text-white tracking-tight drop-shadow-md">
             Manage every tour, destination and booking from one place.
           </p>
-          <p className="text-sm text-white/75">Admin Portal — Sworna Travels and Tours Pvt. Ltd.</p>
+          <p className="text-sm font-medium text-white/80 tracking-wide">
+            Admin Portal — Sworna Travels and Tours Pvt. Ltd.
+          </p>
         </div>
       </div>
 
@@ -81,7 +95,7 @@ export default function AdminLogin() {
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden">
             <div className="mb-4 flex items-center justify-center gap-2">
-              <img src="/favicon-48x48.png" alt="" className="h-8 w-8" />
+              <img src={faviconLogo} alt="" className="h-8 w-8" />
               <span className="text-base font-semibold text-deep-navy">Tours in Nepal</span>
             </div>
           </div>
