@@ -30,6 +30,13 @@ export const ENDPOINTS = {
   ADMIN: {
     LOGIN: '/v1/admin/login',
     LOGOUT: '/v1/admin/logout',
+
+    // Admin CMS Pages Management
+    PAGES: {
+      INDEX: '/v1/admin/pages',
+      SHOW: (id) => `/v1/admin/pages/${id}`,
+      UPDATE: (id) => `/v1/admin/pages/${id}`,
+    },
     
     DESTINATIONS: {
       INDEX: "/v1/admin/destinations",

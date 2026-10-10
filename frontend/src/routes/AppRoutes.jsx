@@ -52,6 +52,8 @@ import CategoryIndexAdmin from "../features/admin/features/categories/pages/Cate
 import CategoryCreate from "../features/admin/features/categories/pages/CategoryCreate";
 import CategoryShow from "../features/admin/features/categories/pages/CategoryShow";
 import CategoryEdit from "../features/admin/features/categories/pages/CategoryEdit";
+import PagesList from "../features/admin/features/pages/pages/PageList";
+import PageEdit from "../features/admin/features/pages/pages/PageEdit";
 
 function AppRoutes() {
     return (
@@ -128,6 +130,9 @@ function AppRoutes() {
                             <Route path="customers" element={<CustomerIndexAdmin />} />
                             <Route path="customers/:id" element={<CustomerShow />} />
                             <Route path="customers/:id/edit" element={<CustomerEdit />} />
+
+                            <Route path="pages" element={<PagesList />} />
+                            <Route path="pages/:id/edit" element={<PageEdit />} />
                         </Route>
                     </Route>
 
