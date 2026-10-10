@@ -223,5 +223,6 @@
     /* Strong / bold */ 
     .blog-editor strong { 
         font-weight: 700; 
+        color: var(--color-deep-navy);
     }
 }

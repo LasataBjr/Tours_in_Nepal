@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Public\BlogCategoryController;
 use App\Http\Controllers\Api\V1\Public\BlogPostController;
 use App\Http\Controllers\Api\V1\Public\ContactInquiryController;
 use App\Http\Controllers\Api\V1\Public\TestimonialController;
+use App\Http\Controllers\Api\V1\Public\SettingController;
 
 
 //Admin
@@ -38,6 +39,7 @@ use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
 use App\Http\Controllers\Api\V1\Admin\BlogCategoryController as AdminBlogCategoryController;
 use App\Http\Controllers\Api\V1\Admin\BlogPostController as AdminBlogPostController;
 use App\Http\Controllers\Api\V1\Admin\TestimonialController as AdminTestimonialController;
+use App\Http\Controllers\Api\V1\Admin\SettingController as AdminSettingController;
 
 
 
@@ -196,6 +198,10 @@ Route::prefix('v1')->group(function () {
             Route::match(['put', 'patch'], '/testimonials/{testimonial}', [AdminTestimonialController::class, 'update']);
             Route::delete('/testimonials/{testimonial}', [AdminTestimonialController::class, 'destroy']);
 
+            // Secure Administrative System Settings Management Channel
+            Route::get('/settings', [AdminSettingController::class, 'index']);
+            Route::match(['put', 'patch'], '/settings', [AdminSettingController::class, 'update']); 
+
         });
     });
    
@@ -253,4 +259,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/blog-categories/{slug}', [BlogCategoryController::class, 'show']);
 
     Route::get('/testimonials', [TestimonialController::class, 'index']);
+
+    //Settings
+    Route::get('/settings', [SettingController::class, 'index']);
 });

@@ -55,6 +55,7 @@ import CategoryEdit from "../features/admin/features/categories/pages/CategoryEd
 import PagesList from "../features/admin/features/pages/pages/PageList";
 import PageEdit from "../features/admin/features/pages/pages/PageEdit";
 import ChangePassword from "../pages/admin/ChangePassword";
+import SettingsEdit from "../features/admin/features/settings/pages/SettingsEdit";
 
 function AppRoutes() {
     return (
@@ -136,6 +137,8 @@ function AppRoutes() {
 
                             <Route path="pages" element={<PagesList />} />
                             <Route path="pages/:id/edit" element={<PageEdit />} />
+
+                            <Route path="settings" element={<SettingsEdit />} />
                         </Route>
                     </Route>
 

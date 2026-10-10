@@ -36,6 +36,8 @@ export const ENDPOINTS = {
       CHANGE_PASSWORD: '/v1/admin/profile/change-password',
     },
 
+    SETTINGS: '/v1/admin/settings',
+
     // Admin CMS Pages Management
     PAGES: {
       INDEX: '/v1/admin/pages',
