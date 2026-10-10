@@ -113,4 +113,52 @@ class AuthController extends Controller
             'message' => 'Tokens revoked and logged out successfully.'
         ], 200);
     }
+
+    /**
+     * Change password for the currently authenticated administrator.
+     * Accessible via: PUT /api/v1/admin/change-password
+     */
+    public function changePassword(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'current_password' => 'required|string',
+            'password' => 'required|string|min:8|confirmed', // expects 'password' and 'password_confirmation'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $user = $request->user();
+
+        // Verify the current password matches the database hash
+        if (!Hash::check($request->input('current_password'), $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your current password does not match our records.'
+            ], 422);
+        }
+
+        // Prevent re-using the same password
+        if (Hash::check($request->input('password'), $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'New password cannot be the same as your current password.'
+            ], 422);
+        }
+
+        // Hash and update to the new password
+        $user->update([
+            'password' => Hash::make($request->input('password'))
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Password changed successfully.'
+        ], 200);
+    }
 }

@@ -54,6 +54,7 @@ import CategoryShow from "../features/admin/features/categories/pages/CategorySh
 import CategoryEdit from "../features/admin/features/categories/pages/CategoryEdit";
 import PagesList from "../features/admin/features/pages/pages/PageList";
 import PageEdit from "../features/admin/features/pages/pages/PageEdit";
+import ChangePassword from "../pages/admin/ChangePassword";
 
 function AppRoutes() {
     return (
@@ -92,6 +93,8 @@ function AppRoutes() {
 
                     <Route element={<AdminRoute />}>
                         <Route path="/admin" element={<AdminLayout />}>
+                            
+                            <Route path="change-password" element={<ChangePassword />} />
                             <Route index element={<Navigate to="dashboard" replace />} />
                             <Route path="dashboard" element={<AdminDashboard />} />
                             {/* Future admin management sub-routes will go here */}
