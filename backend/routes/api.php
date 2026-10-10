@@ -70,6 +70,8 @@ Route::prefix('v1')->group(function () {
             
             Route::get('/me', [AuthController::class, 'me']); 
             Route::post('/logout', [AuthController::class, 'logout']); 
+
+            Route::put('/change-password', [AuthController::class, 'changePassword']);
             
             // Secure Dashboard Statistics Metric Pipeline Channel
             // Safely nested inside the security wall on an administration prefix layout
