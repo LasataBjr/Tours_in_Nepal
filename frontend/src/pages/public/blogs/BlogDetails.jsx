@@ -37,16 +37,9 @@ export default function BlogDetails() {
 
   if (!post) return null;
 
-  // Defensive: handles both a plain URL string and a {url, alt_text} object,
-  // since we haven't confirmed which shape the Blog model actually returns.
-  // Confirm against the real BlogController and simplify once known.
-  const imageUrl =
-    (typeof post.cover_image === 'string' ? post.cover_image : post.cover_image?.url) ||
+  const imageUrl = (typeof post.cover_image === 'string' ? post.cover_image : post.cover_image?.url) ||
     FALLBACK_IMAGE;
 
-  // TODO: reconcile with BlogCard/FeaturedBlogCard, which assume
-  // `post.category` (singular object). This file currently assumes
-  // `post.categories` (plural array). Pick one against the real API shape.
   const category = post.categories?.[0] || post.category;
 
   const relatedPosts = post.related_posts || [];
@@ -96,7 +89,7 @@ export default function BlogDetails() {
         </div>
 
         {/* Hero image */}
-        <div className="relative mx-auto mb-10 aspect-[16/7] max-w-4xl overflow-hidden rounded-2xl bg-deep-navy">
+        <div className="relative mx-auto mb-10 aspect-[16/7] max-w-4xl overflow-hidden bg-deep-navy">
           <img
             src={imageUrl}
             alt={post.title}
@@ -106,20 +99,18 @@ export default function BlogDetails() {
 
         {/* Body */}
         <div className="mx-auto max-w-3xl">
-          {post.excerpt && (
+          {/* {post.excerpt && (
             <p className="mb-6 text-lg font-medium leading-relaxed text-deep-navy">
               {post.excerpt}
             </p>
-          )}
+          )} */}
 
           <div
-            className="prose prose-slate max-w-none space-y-4 leading-relaxed text-text-secondary"
+            className="blog-editor prose prose-slate max-w-none space-y-4 leading-relaxed text-text-secondary"
             dangerouslySetInnerHTML={{ __html: post.content }}
           />
 
-          {/* Related articles — only renders if the API actually returns
-              related posts; not confirmed whether this relationship exists
-              yet, so it degrades to nothing rather than a broken/empty section */}
+      
           {relatedPosts.length > 0 && (
             <div className="mt-12 border-t border-border pt-8">
               <p className="mb-4 text-sm font-semibold text-deep-navy">Related articles</p>
