@@ -16,12 +16,13 @@ export default function DestinationDetails() {
   const { destination, loading, error } = useDestination(slug);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  // Field path note: SHOW endpoint returns `media.cover` / `media.gallery`,
-  // not `cover_image` — that field only exists on the INDEX/list response.
+  const rawCover = destination?.media?.cover || destination?.cover_image;
+  const rawGallery = destination?.media?.gallery || destination?.gallery_images || [];
+
   const heroImages = destination
     ? [
-        ...(destination.media?.cover ? [destination.media.cover] : []),
-        ...(destination.media?.gallery || []),
+        ...(rawCover ? [rawCover] : []),
+        ...rawGallery,
       ]
     : [];
 
@@ -53,7 +54,11 @@ export default function DestinationDetails() {
 
   const packages = destination.packages || [];
   const customFields = destination.custom_fields || {};
-  const images = heroImages.length > 0 ? heroImages : [{ url: FALLBACK_IMAGE }];
+  
+  // Normalize hero images to ensure they can handle strings or objects safely
+  const images = heroImages.length > 0 
+    ? heroImages.map((img) => (typeof img === 'string' ? { url: img } : img)) 
+    : [{ url: FALLBACK_IMAGE }];
 
   return (
     <main className="min-h-screen bg-page-bg pb-16 pt-8">
@@ -68,7 +73,7 @@ export default function DestinationDetails() {
           </Link>
         </div>
 
-        {/* Label + heading sit above the hero, not overlaid on it */}
+        {/* Label + Heading */}
         <div className="mb-4 flex items-start justify-between">
           <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand-blue">
@@ -78,22 +83,14 @@ export default function DestinationDetails() {
               {destination.name}
             </h1>
           </div>
-          {/* Placeholder for future actions (share/save) */}
-          <button
-            type="button"
-            aria-label="More options"
-            className="rounded-full p-2 text-text-secondary transition hover:bg-light-accent hover:text-deep-navy"
-          >
-            ⋯
-          </button>
         </div>
 
-        {/* Hero — ambient auto-rotating backdrop with dot indicators only */}
-        <div className="relative mb-10 aspect-[16/7] overflow-hidden rounded-2xl bg-deep-navy">
+        {/* Hero Slider */}
+        <div className="relative mb-10 aspect-[16/7] overflow-hidden rounded-2xl bg-deep-navy shadow-sm">
           {images.map((img, i) => (
             <img
               key={img.id ?? i}
-              src={img.url}
+              src={img.url || FALLBACK_IMAGE}
               alt={img.alt_text || destination.name}
               className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ease-in-out ${
                 i === activeIndex ? 'opacity-100' : 'opacity-0'
@@ -117,16 +114,16 @@ export default function DestinationDetails() {
           )}
         </div>
 
-        {/* About + Good to know, side by side, no bordered card wrapper */}
+        {/* About + Quick Facts Grid */}
         <div className="mb-14 grid grid-cols-1 gap-10 lg:grid-cols-3">
-          <div className="space-y-3 lg:col-span-2">
-            <h2 className="text-lg font-semibold text-deep-navy">
+          <div className="space-y-4 lg:col-span-2">
+            <h2 className="text-xl font-bold text-deep-navy">
               About this region
             </h2>
 
             {destination.description ? (
               <div
-                className="prose prose-slate max-w-none leading-relaxed text-text-secondary"
+                className="blog-content prose prose-slate max-w-none leading-relaxed text-text-secondary"
                 dangerouslySetInnerHTML={{
                   __html: destination.description,
                 }}
@@ -138,10 +135,17 @@ export default function DestinationDetails() {
             )}
           </div>
 
-          <DestinationQuickFacts customFields={customFields} />
+          {/* Right Column: Quick Facts (Only renders if custom fields exist) */}
+          {Object.keys(customFields).length > 0 && (
+            <div className="lg:col-span-4">
+              <div className="sticky top-6">
+                <DestinationQuickFacts customFields={customFields} />
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Linked packages */}
+        {/* Linked Packages */}
         <div className="mb-6">
           <h2 className="text-xl font-bold text-deep-navy">Tours in this region</h2>
         </div>
