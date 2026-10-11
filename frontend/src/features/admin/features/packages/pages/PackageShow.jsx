@@ -198,10 +198,6 @@ export default function PackageShow() {
         }
     };
 
-    /* ---------------------------------------------------------
-     * LOADING
-     * --------------------------------------------------------- */
-
     if (loading) {
         return (
             <div className="flex min-h-[400px] items-center justify-center">
@@ -211,10 +207,6 @@ export default function PackageShow() {
             </div>
         );
     }
-
-    /* ---------------------------------------------------------
-     * ERROR
-     * --------------------------------------------------------- */
 
     if (error) {
         return (
@@ -279,19 +271,6 @@ export default function PackageShow() {
         ? packageData.offers
         : [];
 
-    /*
-     * IMPORTANT:
-     *
-     * Laravel PackageController@show() returns:
-     *
-     * "custom_fields": {
-     *     "best_season": "...",
-     *     "max_altitude": 5364,
-     *     ...
-     * }
-     *
-     * Therefore this must be treated as an OBJECT.
-     */
     const customFields =
         packageData.custom_fields &&
         typeof packageData.custom_fields === "object" &&
@@ -300,11 +279,6 @@ export default function PackageShow() {
             : {};
 
     const customFieldEntries = Object.entries(customFields);
-
-    /* ---------------------------------------------------------
-     * SECTION CARD
-     * --------------------------------------------------------- */
-
     const SectionCard = ({
         icon: Icon,
         title,
@@ -337,10 +311,6 @@ export default function PackageShow() {
         </section>
     );
 
-    /* ---------------------------------------------------------
-     * EMPTY SECTION
-     * --------------------------------------------------------- */
-
     const EmptySection = ({ icon: Icon, message }) => (
         <div className="flex flex-col items-center justify-center py-8 text-center">
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400">
@@ -351,16 +321,8 @@ export default function PackageShow() {
         </div>
     );
 
-    /* ---------------------------------------------------------
-     * PAGE
-     * --------------------------------------------------------- */
-
     return (
         <div className="space-y-6 pb-10">
-            {/* -------------------------------------------------
-             * HEADER
-             * ------------------------------------------------- */}
-
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex items-start gap-3">
                     <button
@@ -395,7 +357,7 @@ export default function PackageShow() {
                 <button
                     type="button"
                     onClick={() =>
-                        navigate(`/admin/packages/${packageData.id}/edit`)
+                        navigate(`/admin/packages/edit/${packageData.id}`)
                     }
                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-blue/90"
                 >
@@ -403,10 +365,6 @@ export default function PackageShow() {
                     Edit Package
                 </button>
             </div>
-
-            {/* -------------------------------------------------
-             * HERO
-             * ------------------------------------------------- */}
 
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="grid lg:grid-cols-[1.4fr_1fr]">
@@ -453,9 +411,10 @@ export default function PackageShow() {
                         </h2>
 
                         {packageData.short_description && (
-                            <p className="mt-3 text-sm leading-6 text-slate-600">
-                                {packageData.short_description}
-                            </p>
+                            <div 
+                                className="mt-3 text-sm leading-6 text-slate-600"
+                                dangerouslySetInnerHTML={{ __html: packageData.short_description }}
+                            />
                         )}
 
                         <div className="mt-6 grid grid-cols-2 gap-3">
@@ -567,9 +526,10 @@ export default function PackageShow() {
                             Description
                         </p>
 
-                        <div className="whitespace-pre-line text-sm leading-7 text-slate-600">
-                            {packageData.description}
-                        </div>
+                        <div 
+                            className="prose prose-slate max-w-none text-sm leading-7 text-slate-600"
+                            dangerouslySetInnerHTML={{ __html: packageData.description }}
+                        />
                     </div>
                 )}
             </SectionCard>

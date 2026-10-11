@@ -33,7 +33,7 @@ export default function PackageCustomFields({
 
             setFields(packageFields);
 
-            // Ensure any newly added fields have an entry in the parent values state
+            // Ensure any newly loaded fields have an entry in the parent values state
             setValues((prev) => {
                 const updated = { ...prev };
                 packageFields.forEach((field) => {

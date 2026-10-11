@@ -372,7 +372,7 @@ export default function PackageForm({
                         )}
                     </div>
 
-                    {/* Difficulty */}
+                    {/* Difficulty
 
                     <div>
                         <label
@@ -415,7 +415,7 @@ export default function PackageForm({
                                 {errors.difficulty}
                             </p>
                         )}
-                    </div>
+                    </div> */}
 
                     {/* Group Type */}
 

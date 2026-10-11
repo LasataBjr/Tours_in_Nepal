@@ -27,6 +27,20 @@ class PackageController extends Controller
                 'mediaAttachments.media' // Pulls card thumbnail assets
             ]);
 
+        // Optional filtering by Search query (Title or Short Description)
+        if ($request->filled('search')) {
+            $search = $request->query('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('short_description', 'like', "%{$search}%");
+            });
+        }
+
+        // Optional filtering by Difficulty
+        if ($request->filled('difficulty')) {
+            $query->where('difficulty', $request->query('difficulty'));
+        }
+
         // Simple optional filtering by Category Slug
         if ($request->has('category')) {
             $query->whereHas('category', function ($q) use ($request) {
@@ -157,7 +171,7 @@ class PackageController extends Controller
                 'departures' => $package->departures,
                 'custom_fields' => $flattenedCustomFields,
                 'media' => [
-                    'cover' => $groupedMedia->get('cover')->first() ?? null,
+                    'cover' => $groupedMedia->get('cover')?->first() ?? null,
                     'gallery' => $groupedMedia->get('gallery') ?? [],
                 ]
             ]

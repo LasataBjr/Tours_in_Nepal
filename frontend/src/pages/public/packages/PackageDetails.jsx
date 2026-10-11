@@ -92,11 +92,7 @@ export default function PackageDetails() {
       key !== "packing_notes"
   );
 
-  // Finds the correct per-person price for a traveller type at a given count,
-  // using the actual group-size tiers rather than the flat starting_price.
-  // starting_price is the minimum adult price across all tiers — good for the
-  // "From $X" marketing display, wrong for calculating what someone actually
-  // owes at their chosen group size.
+
   function tierPriceFor(travellerType, count) {
     if (count <= 0) return 0;
     const tiers = (pkg.pricings || []).filter((p) => p.traveller_type === travellerType);
@@ -244,9 +240,10 @@ export default function PackageDetails() {
             {activeTab === "overview" && (
               <div className="animate-fadeIn rounded-2xl border border-border bg-surface p-6 shadow-xs md:p-8">
                 <h2 className="mb-4 text-xl font-bold text-deep-navy">Adventure Overview</h2>
-                <p className="whitespace-pre-line leading-relaxed text-text-secondary">
-                  {pkg.description || pkg.short_description}
-                </p>
+                <div 
+                    className="whitespace-pre-line leading-relaxed text-text-secondary"
+                    dangerouslySetInnerHTML={{ __html: pkg.description || pkg.short_description }}
+                />
               </div>
             )}
 
@@ -263,9 +260,35 @@ export default function PackageDetails() {
                         </div>
                         <h3 className="mb-2 text-base font-semibold text-deep-navy">{day.title}</h3>
                         <p className="text-sm leading-relaxed text-text-secondary">{day.description}</p>
+                        
+                        {/* Accommodation info */}
                         {day.accommodation && (
                           <div className="mt-2 text-xs text-text-secondary">
                             <strong>Stay:</strong> {day.accommodation}
+                          </div>
+                        )}
+
+                        {/* Meals Included Badges */}
+                        {(day.breakfast_included || day.lunch_included || day.dinner_included) && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                            <strong className="text-deep-navy">Meals Included:</strong>
+                            <div className="flex gap-1.5">
+                              {day.breakfast_included && (
+                                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                                  Breakfast
+                                </span>
+                              )}
+                              {day.lunch_included && (
+                                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                                  Lunch
+                                </span>
+                              )}
+                              {day.dinner_included && (
+                                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                                  Dinner
+                                </span>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>
