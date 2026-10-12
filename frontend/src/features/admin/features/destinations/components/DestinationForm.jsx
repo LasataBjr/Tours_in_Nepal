@@ -12,11 +12,125 @@ import { uploadMedia } from "../services/destinationMediaService";
 
 export default function DestinationForm({
     initialData = {},
+    customFieldDefinitions = [],
     onSubmit,
-    loading = false,
-    isEdit = false,
+    loading,
+    isEdit,
 }) {
     const navigate = useNavigate();
+    
+    const [customFields, setCustomFields] = useState(() => {
+    const savedValues = initialData?.custom_fields ?? {};
+
+    const definitions = Array.isArray(customFieldDefinitions)
+        ? customFieldDefinitions
+        : [];
+
+    // Build fields using their actual definitions and saved values.
+    const definedFields = definitions.map((definition) => ({
+        id: definition.id ?? definition.key,
+        name: definition.name,
+        key: definition.key,
+        field_type: definition.field_type || "text",
+        value:
+            savedValues[definition.key] ??
+            (definition.field_type === "boolean" ? false : ""),
+        options: Array.isArray(definition.options)
+            ? definition.options
+            : [],
+        isNew: false,
+    }));
+
+    // Preserve saved values whose definitions weren't returned.
+    const extraFields = Object.entries(savedValues)
+        .filter(
+            ([key]) =>
+                !definitions.some(
+                    (definition) => definition.key === key
+                )
+        )
+        .map(([key, value]) => ({
+            id: key,
+            name: key
+                .replace(/_/g, " ")
+                .replace(/\b\w/g, (letter) => letter.toUpperCase()),
+            key,
+            field_type: "text",
+            value,
+            options: [],
+            isNew: false,
+        }));
+
+        return [...definedFields, ...extraFields];
+    });
+
+    const [newFieldName, setNewFieldName] = useState("");
+    const [newFieldType, setNewFieldType] = useState("text");
+    const [newFieldOptions, setNewFieldOptions] = useState("");
+    const [customFieldError, setCustomFieldError] = useState("");
+
+    const generateFieldKey = (name) =>
+        name
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "_")
+            .replace(/^_+|_+$/g, "");
+
+    const handleAddCustomField = () => {
+        const name = newFieldName.trim();
+        const key = generateFieldKey(name);
+
+        if (!name || !key) {
+            setCustomFieldError("Please enter a valid field name.");
+            return;
+        }
+
+        if (customFields.some((field) => field.key === key)) {
+            setCustomFieldError("A field with this key already exists.");
+            return;
+        }
+
+        if (
+            newFieldType === "select" &&
+            !newFieldOptions.split(",").map((option) => option.trim()).filter(Boolean).length
+        ) {
+            setCustomFieldError("Enter at least one option for a Select field.");
+            return;
+        }
+
+        setCustomFields((prev) => [
+            ...prev,
+            {
+                id: `new-${Date.now()}`,
+                name,
+                key,
+                field_type: newFieldType,
+                value: newFieldType === "boolean" ? false : "",
+                options:
+                    newFieldType === "select"
+                        ? newFieldOptions.split(",").map((option) => option.trim()).filter(Boolean)
+                        : [],
+                isNew: true,
+            },
+        ]);
+
+        setNewFieldName("");
+        setNewFieldType("text");
+        setNewFieldOptions("");
+        setCustomFieldError("");
+    };
+
+    const handleCustomFieldValueChange = (id, value) => {
+        setCustomFields((prev) =>
+            prev.map((field) =>
+                field.id === id ? { ...field, value } : field
+            )
+        );
+    };
+
+    const handleRemoveCustomField = (id) => {
+        setCustomFields((prev) => prev.filter((field) => field.id !== id));
+    };
 
     // Support the existing destination response and media.cover/gallery.
     const initialCover =
@@ -25,10 +139,11 @@ export default function DestinationForm({
         initialData.media?.cover?.url ||
         "";
 
-    const initialGallery =
-        initialData.gallery ||
-        initialData.media?.gallery ||
-        [];
+    const initialGallery = Array.isArray(initialData?.gallery)
+                            ? initialData.gallery
+                            : Array.isArray(initialData?.media?.gallery)
+                                ? initialData.media.gallery
+                                : [];
 
     const [formData, setFormData] = useState({
         name: initialData.name || "",
@@ -273,17 +388,20 @@ export default function DestinationForm({
             featured_media_id:
                 formData.featured_media_id || null,
             gallery_media_ids: formData.gallery_media_ids,
+            custom_fields: customFields.map((field) => ({
+                name: field.name,
+                key: field.key,
+                field_type: field.field_type,
+                value: field.value,
+                options: field.options || [],
+                isNew: field.isNew,
+            })),
         });
     };
 
-    const inputClass =
-        "w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none";
-
-    const labelClass =
-        "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600";
-
-    const cardClass =
-        "space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs";
+    const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none";
+    const labelClass = "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600";
+    const cardClass = "space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs";
 
     return (
         <form
@@ -407,6 +525,228 @@ export default function DestinationForm({
                                     }))
                                 }
                             />
+                        </div>
+                    </section>
+
+                    {/* Custom Fields */}
+                    <section className={cardClass}>
+                        <div>
+                            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+                                Custom Fields
+                            </h2>
+                            <p className="mt-1 text-xs text-slate-500">
+                                Add destination facts such as altitude, best season,
+                                duration, or region-specific information.
+                            </p>
+                        </div>
+
+                        {/* Add a new field */}
+                        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+                            <h3 className="mb-3 text-sm font-semibold text-slate-800">
+                                Add New Field
+                            </h3>
+
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label className={labelClass}>Field Name</label>
+                                    <input
+                                        type="text"
+                                        value={newFieldName}
+                                        onChange={(e) => setNewFieldName(e.target.value)}
+                                        placeholder="e.g. Best Season"
+                                        className={inputClass}
+                                    />
+                                    {newFieldName.trim() && (
+                                        <p className="mt-1 text-xs text-slate-400">
+                                            Key: {generateFieldKey(newFieldName)}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label className={labelClass}>Field Type</label>
+                                    <select
+                                        value={newFieldType}
+                                        onChange={(e) => setNewFieldType(e.target.value)}
+                                        className={inputClass}
+                                    >
+                                        <option value="text">Text</option>
+                                        <option value="textarea">Textarea</option>
+                                        <option value="number">Number</option>
+                                        <option value="boolean">Boolean</option>
+                                        <option value="date">Date</option>
+                                        <option value="select">Select</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {newFieldType === "select" && (
+                                <div className="mt-3">
+                                    <label className={labelClass}>
+                                        Options (comma-separated)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={newFieldOptions}
+                                        onChange={(e) => setNewFieldOptions(e.target.value)}
+                                        placeholder="Spring, Summer, Autumn, Winter"
+                                        className={inputClass}
+                                    />
+                                </div>
+                            )}
+
+                            {customFieldError && (
+                                <p className="mt-3 text-xs text-rose-600">
+                                    {customFieldError}
+                                </p>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={handleAddCustomField}
+                                className="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500"
+                            >
+                                + Add Field
+                            </button>
+                        </div>
+
+                        {/* Existing and newly added fields */}
+                        <div className="space-y-4">
+                            {customFields.length === 0 ? (
+                                <div className="rounded-xl border border-slate-200 px-4 py-8 text-center">
+                                    <p className="text-sm text-slate-500">
+                                        No custom fields added yet.
+                                    </p>
+                                </div>
+                            ) : (
+                                customFields.map((field) => (
+                                    <div
+                                        key={field.id}
+                                        className="rounded-xl border border-slate-200 p-4"
+                                    >
+                                        <div className="mb-3 flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="text-sm font-semibold text-slate-800">
+                                                    {field.name}
+                                                </p>
+                                                <p className="mt-1 font-mono text-xs text-slate-400">
+                                                    {field.key}
+                                                </p>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveCustomField(field.id)}
+                                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                                            >
+                                                <FiX className="h-3.5 w-3.5" />
+                                                Remove
+                                            </button>
+                                        </div>
+
+                                        {field.field_type === "textarea" && (
+                                            <textarea
+                                                value={field.value}
+                                                onChange={(e) =>
+                                                    handleCustomFieldValueChange(
+                                                        field.id,
+                                                        e.target.value
+                                                    )
+                                                }
+                                                rows={3}
+                                                placeholder={`Enter ${field.name.toLowerCase()}`}
+                                                className={inputClass}
+                                            />
+                                        )}
+
+                                        {field.field_type === "boolean" && (
+                                            <label className="flex items-center gap-2 text-sm text-slate-700">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={Boolean(field.value)}
+                                                    onChange={(e) =>
+                                                        handleCustomFieldValueChange(
+                                                            field.id,
+                                                            e.target.checked
+                                                        )
+                                                    }
+                                                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                                                />
+                                                Yes / Enabled
+                                            </label>
+                                        )}
+
+                                        {field.field_type === "select" && (
+                                            <select
+                                                value={field.value}
+                                                onChange={(e) =>
+                                                    handleCustomFieldValueChange(
+                                                        field.id,
+                                                        e.target.value
+                                                    )
+                                                }
+                                                className={inputClass}
+                                            >
+                                                <option value="">Select an option</option>
+                                                {(field.options || []).map((option) => (
+                                                    <option key={option} value={option}>
+                                                        {option}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        )}
+
+                                        {field.field_type === "number" && (
+                                            <input
+                                                type="number"
+                                                value={field.value}
+                                                onChange={(e) =>
+                                                    handleCustomFieldValueChange(
+                                                        field.id,
+                                                        e.target.value
+                                                    )
+                                                }
+                                                className={inputClass}
+                                            />
+                                        )}
+
+                                        {field.field_type === "date" && (
+                                            <input
+                                                type="date"
+                                                value={field.value}
+                                                onChange={(e) =>
+                                                    handleCustomFieldValueChange(
+                                                        field.id,
+                                                        e.target.value
+                                                    )
+                                                }
+                                                className={inputClass}
+                                            />
+                                        )}
+
+                                        {field.field_type === "text" && (
+                                            <input
+                                                type="text"
+                                                value={field.value}
+                                                onChange={(e) =>
+                                                    handleCustomFieldValueChange(
+                                                        field.id,
+                                                        e.target.value
+                                                    )
+                                                }
+                                                placeholder={`Enter ${field.name.toLowerCase()}`}
+                                                className={inputClass}
+                                            />
+                                        )}
+
+                                        {field.isNew && (
+                                            <p className="mt-2 text-xs text-emerald-600">
+                                                New field — not saved yet
+                                            </p>
+                                        )}
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </section>
 

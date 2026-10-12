@@ -137,7 +137,7 @@ export default function DestinationDetails() {
 
           {/* Right Column: Quick Facts (Only renders if custom fields exist) */}
           {Object.keys(customFields).length > 0 && (
-            <div className="lg:col-span-4">
+            <div className="lg:col-span-1">
               <div className="sticky top-6">
                 <DestinationQuickFacts customFields={customFields} />
               </div>

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -6,6 +5,7 @@ import {
     FiEdit2,
     FiMapPin,
     FiImage,
+    FiInfo,
 } from "react-icons/fi";
 
 import { getAdminDestination } from "../services/destinationServices";
@@ -48,7 +48,7 @@ export default function DestinationShow() {
         return htmlString
             .replace(/<li>\s*<p>\s*<\/p>\s*<\/li>/g, "") // Remove empty list tags
             .replace(/<ul>\s*<\/ul>/g, "")              // Remove empty lists
-            .replace(/<p>\s*<\/p>/g, "");                // Remove empty paragraphs
+            .replace(/<p>\s*<\/p>/g, "");               // Remove empty paragraphs
     };
 
     if (loading) {
@@ -59,7 +59,7 @@ export default function DestinationShow() {
             </div>
         );
     }
-       
+        
 
     if (error || !destination) {
         return (
@@ -87,6 +87,16 @@ export default function DestinationShow() {
         destination.media?.gallery ||
         destination.gallery ||
         [];
+
+    // Extract custom fields safely whether stored as an object map or array
+    const rawCustomFields = destination.custom_fields || {};
+    const customFieldsList = Array.isArray(rawCustomFields)
+        ? rawCustomFields
+        : Object.entries(rawCustomFields).map(([key, value]) => ({
+              key,
+              name: key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+              value,
+          }));
 
     return (
         <div className="mx-auto max-w-5xl space-y-6 pb-12">
@@ -165,7 +175,7 @@ export default function DestinationShow() {
                             <div
                                 className="prose prose-sm max-w-none text-slate-700"
                                 dangerouslySetInnerHTML={{
-                                   __html: cleanHtmlContent(destination.description),
+                                    __html: cleanHtmlContent(destination.description),
                                 }}
                             />
                         ) : (
@@ -177,6 +187,7 @@ export default function DestinationShow() {
                 </section>
 
                 <aside className="space-y-6">
+                    {/* Publishing Status */}
                     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6">
                         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
                             Publishing
@@ -202,6 +213,40 @@ export default function DestinationShow() {
                         </div>
                     </section>
 
+                    {/* Quick Facts / Custom Fields Card */}
+                    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6">
+                        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                            <FiInfo className="text-emerald-600" />
+                            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+                                Quick Facts
+                            </h2>
+                        </div>
+
+                        {customFieldsList.length > 0 ? (
+                            <div className="space-y-3 pt-1">
+                                {customFieldsList.map((field, idx) => (
+                                    <div key={field.key || idx} className="text-sm">
+                                        <p className="text-xs text-slate-400">
+                                            {field.name || field.key}
+                                        </p>
+                                        <p className="font-medium text-slate-700">
+                                            {typeof field.value === "boolean"
+                                                ? field.value
+                                                    ? "Yes"
+                                                    : "No"
+                                                : field.value || "—"}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-xs italic text-slate-400">
+                                No custom facts added yet.
+                            </p>
+                        )}
+                    </section>
+
+                    {/* General Information */}
                     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6">
                         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
                             Information
