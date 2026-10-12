@@ -1,15 +1,17 @@
 import { useState, useEffect } from "react";
-import { FiStar, FiUser, FiGlobe, FiCalendar, FiCheck } from "react-icons/fi";
+import { FiStar, FiUser, FiGlobe, FiCalendar, FiUpload, FiX } from "react-icons/fi";
 import api from "../../../../../api/axios";
 import { ENDPOINTS } from "../../../../../api/endpoints";
 
 export default function TestimonialForm({ initialData = {}, onSubmit, loading }) {
     const [packages, setPackages] = useState([]);
+    const [avatarFile, setAvatarFile] = useState(null); // Holds the actual file from PC
+    const [avatarPreview, setAvatarPreview] = useState(initialData.author_avatar || "");
+
     const [formData, setFormData] = useState({
         package_id: initialData.package_id || "",
         author_name: initialData.author_name || "",
         author_country: initialData.author_country || "",
-        author_avatar: initialData.author_avatar || "",
         rating: initialData.rating || 5,
         content: initialData.content || "",
         travel_date: initialData.travel_date || "",
@@ -17,27 +19,34 @@ export default function TestimonialForm({ initialData = {}, onSubmit, loading })
         status: initialData.status ?? true,
     });
 
-    // Update formData when initialData changes (for edit mode)
     useEffect(() => {
         if (initialData && Object.keys(initialData).length > 0) {
             setFormData({
                 package_id: initialData.package_id || "",
                 author_name: initialData.author_name || "",
                 author_country: initialData.author_country || "",
-                author_avatar: initialData.author_avatar || "",
                 rating: initialData.rating || 5,
                 content: initialData.content || "",
                 travel_date: initialData.travel_date || "",
                 is_featured: initialData.is_featured ?? false,
                 status: initialData.status ?? true,
             });
+            setAvatarPreview(initialData.author_avatar || "");
         }
     }, [initialData]);
 
-    // Fetch tour packages for dropdown association
     useEffect(() => {
-        api.get(ENDPOINTS.ADMIN.PACKAGES || "/admin/packages")
-            .then((res) => setPackages(res.data.data || res.data))
+        const endpoint = ENDPOINTS?.ADMIN?.ADMIN_PACKAGES || "/v1/admin/packages";
+        api.get(endpoint)
+            .then((res) => {
+                const responseData = res.data?.data ?? res.data;
+                const list = Array.isArray(responseData)
+                    ? responseData
+                    : Array.isArray(responseData?.data)
+                    ? responseData.data
+                    : [];
+                setPackages(list);
+            })
             .catch((err) => console.error("Failed to load packages", err));
     }, []);
 
@@ -49,9 +58,38 @@ export default function TestimonialForm({ initialData = {}, onSubmit, loading })
         }));
     };
 
+    // Handle selecting an image file from PC gallery
+    const handleAvatarChange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setAvatarFile(file);
+        setAvatarPreview(URL.createObjectURL(file)); // Show local preview instantly
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
-        onSubmit(formData);
+
+        // Build FormData to send file + text data to Laravel backend
+        const data = new FormData();
+        data.append("author_name", formData.author_name);
+        data.append("author_country", formData.author_country);
+        data.append("rating", formData.rating);
+        data.append("content", formData.content);
+        data.append("travel_date", formData.travel_date || "");
+        data.append("is_featured", formData.is_featured ? 1 : 0);
+        data.append("status", formData.status ? 1 : 0);
+
+        if (formData.package_id) {
+            data.append("package_id", formData.package_id);
+        }
+
+        // Attach the raw image file if selected from PC
+        if (avatarFile) {
+            data.append("author_avatar", avatarFile);
+        }
+
+        onSubmit(data);
     };
 
     return (
@@ -168,25 +206,49 @@ export default function TestimonialForm({ initialData = {}, onSubmit, loading })
                                 <option value="">-- General Review (No Package) --</option>
                                 {packages.map((pkg) => (
                                     <option key={pkg.id} value={pkg.id}>
-                                        {pkg.title || pkg.name}
+                                        {pkg.title || pkg.name || pkg.package_name || `Package #${pkg.id}`}
                                     </option>
                                 ))}
                             </select>
                         </div>
 
-                        {/* Avatar Image URL */}
+                        {/* Author Avatar PC File Picker */}
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                Author Avatar URL
+                                Author Avatar Image
                             </label>
-                            <input
-                                type="url"
-                                name="author_avatar"
-                                value={formData.author_avatar}
-                                onChange={handleChange}
-                                placeholder="https://images.unsplash.com/..."
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-                            />
+                            {avatarPreview ? (
+                                <div className="relative h-24 w-24 overflow-hidden rounded-xl border border-slate-200">
+                                    <img
+                                        src={avatarPreview}
+                                        alt="Avatar preview"
+                                        className="h-full w-full object-cover"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setAvatarFile(null);
+                                            setAvatarPreview("");
+                                        }}
+                                        className="absolute top-1 right-1 rounded-full bg-slate-900/80 p-1 text-white hover:bg-slate-900"
+                                    >
+                                        <FiX className="h-3 w-3" />
+                                    </button>
+                                </div>
+                            ) : (
+                                <label className="flex h-24 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 transition hover:bg-slate-100">
+                                    <FiUpload className="h-5 w-5 text-slate-400" />
+                                    <span className="mt-1 text-xs text-slate-500">
+                                        Choose from PC
+                                    </span>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleAvatarChange}
+                                        className="hidden"
+                                    />
+                                </label>
+                            )}
                         </div>
 
                         {/* Toggles */}
