@@ -32,7 +32,7 @@ class TestimonialController extends Controller
         $validated = $request->validate([
             'package_id' => 'nullable|exists:packages,id',
             'author_name' => 'required|string|max:255',
-            'author_avatar' => 'nullable|string|max:2048',
+            'author_avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'author_country' => 'required|string|max:255',
             'rating' => 'required|integer|min:1|max:5',
             'content' => 'required|string',
@@ -40,6 +40,11 @@ class TestimonialController extends Controller
             'is_featured' => 'boolean',
             'status' => 'boolean',
         ]);
+
+        if ($request->hasFile('author_avatar')) {
+            $path = $request->file('author_avatar')->store('testimonials', 'public');
+            $validated['author_avatar'] = asset('storage/' . $path);
+        }
 
         $testimonial = Testimonial::create($validated);
 
@@ -55,7 +60,7 @@ class TestimonialController extends Controller
         $validated = $request->validate([
             'package_id' => 'nullable|exists:packages,id',
             'author_name' => 'required|string|max:255',
-            'author_avatar' => 'nullable|string|max:2048',
+            'author_avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'author_country' => 'required|string|max:255',
             'rating' => 'required|integer|min:1|max:5',
             'content' => 'required|string',
@@ -63,6 +68,11 @@ class TestimonialController extends Controller
             'is_featured' => 'boolean',
             'status' => 'boolean',
         ]);
+
+        if ($request->hasFile('author_avatar')) {
+            $path = $request->file('author_avatar')->store('testimonials', 'public');
+            $validated['author_avatar'] = asset('storage/' . $path);
+        }
 
         $testimonial->update($validated);
 

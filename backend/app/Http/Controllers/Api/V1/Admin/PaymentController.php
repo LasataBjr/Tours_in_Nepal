@@ -26,6 +26,11 @@ class PaymentController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        ]);
+
         // Sanitize and validate inputs early
         $search = trim((string) $request->query('search'));
         $gateway = strtolower(trim((string) $request->query('gateway')));
@@ -34,11 +39,6 @@ class PaymentController extends Controller
         $bookingReference = trim((string) $request->query('booking_reference'));
         $fromDate = $request->query('from_date');
         $toDate = $request->query('to_date');
-
-        $request->validate([
-            'from_date' => ['nullable', 'date'],
-            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
-        ]);
 
         // Setup base query with optimized relation selection
         $query = Payment::query()
@@ -77,11 +77,8 @@ class PaymentController extends Controller
         $sortBy = in_array($request->query('sort_by'), $allowedSorts, true) ? $request->query('sort_by') : 'created_at';
         $sortOrder = strtolower($request->query('order')) === 'asc' ? 'asc' : 'desc';
 
-        $query->orderBy($sortBy, $sortOrder);
-
-        // Pagination bounds
-        $perPage = max(1, min((int) $request->query('per_page', 10), 50));
-        $payments = $query->paginate($perPage);
+        $payments = $query->orderBy($sortBy, $sortOrder)
+            ->paginate(max(1, min((int) $request->query('per_page', 10), 50)));
 
         // Transform collection
         $transformedItems = collect($payments->items())->map(function (Payment $payment) {
@@ -179,10 +176,8 @@ class PaymentController extends Controller
             ? (float) $booking->total_amount
             : 0.0;
 
-        $proof = $payment->mediaAttachments
-            ->map(function ($attachment) {
+        $proof = $payment->mediaAttachments->map(function ($attachment) {
                 $media = $attachment->media;
-
                 if (!$media) {
                     return null;
                 }
