@@ -149,5 +149,8 @@ export const ENDPOINTS = {
     ADMIN_MEDIA_ATTACHMENT_DETAIL: (id) => `/v1/admin/media/attachments/${id}`,
 
     TESTIMONIALS: "/v1/admin/testimonials",
+
+    CUSTOM_INQUIRIES: '/v1/admin/custom-trip-inquiries',
+    CUSTOM_INQUIRY_DETAIL: (id) => `/v1/admin/custom-trip-inquiries/${id}`,
   },
 };

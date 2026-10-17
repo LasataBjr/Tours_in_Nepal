@@ -56,6 +56,9 @@ import PagesList from "../features/admin/features/pages/pages/PageList";
 import PageEdit from "../features/admin/features/pages/pages/PageEdit";
 import ChangePassword from "../pages/admin/ChangePassword";
 import SettingsEdit from "../features/admin/features/settings/pages/SettingsEdit";
+import CustomTripInquiryIndex from "../features/admin/features/custom-inquiry/pages/CustomTripInquiryIndex";
+import CustomTripInquiryDetail from "../features/admin/features/custom-inquiry/pages/CustomTripInquiryDetail";
+
 
 function AppRoutes() {
     return (
@@ -139,6 +142,11 @@ function AppRoutes() {
                             <Route path="pages/:id/edit" element={<PageEdit />} />
 
                             <Route path="settings" element={<SettingsEdit />} />
+
+                            <Route path="custom-trip-inquiries" element={<CustomTripInquiryIndex />} />
+                            <Route path="custom-trip-inquiries/:id" element={<CustomTripInquiryDetail />} />
+                            
+
                         </Route>
                     </Route>
 

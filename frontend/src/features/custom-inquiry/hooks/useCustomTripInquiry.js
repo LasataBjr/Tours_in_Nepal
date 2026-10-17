@@ -10,11 +10,25 @@ export function useCustomTripInquiry() {
         try {
             setLoading(true);
             setError(null);
-            const data = await createCustomTripInquiry(payload);
-            setSuccessData(data);
-            return data;
+            setSuccessData(null);
+
+            const response = await createCustomTripInquiry(payload);
+
+            // Support an Axios response, Laravel response body,
+            // or an already-extracted inquiry object.
+            const result =
+                response?.data?.data ??
+                response?.data ??
+                response;
+
+            setSuccessData(result);
+            return result;
         } catch (err) {
-            setError(err.response?.data?.message || err.message || 'Failed to submit inquiry.');
+            setError(
+                err.response?.data?.message ||
+                err.message ||
+                'Failed to submit inquiry.'
+            );
             throw err;
         } finally {
             setLoading(false);

@@ -515,7 +515,7 @@ export default function PackageDetails() {
                   Continue to Booking
                 </Link>
                 <Link
-                  to={`/custom-trip?package=${pkg.slug}`}
+                  to={`/custom-trip-inquiries?package_id=${pkg.id}`}
                   className="block w-full rounded-xl border border-border py-3 text-center text-sm font-semibold text-deep-navy transition hover:border-brand-blue hover:text-brand-blue"
                 >
                   Request a custom trip
