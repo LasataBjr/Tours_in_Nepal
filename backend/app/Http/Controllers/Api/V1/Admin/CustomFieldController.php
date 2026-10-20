@@ -99,7 +99,7 @@ class CustomFieldController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        if (!in_array($request->user()->role, ['admin', 'super_admin'])) {
+        if (!in_array($request->user()->role, ['admin', 'super_admin'], true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized action. Only Super Admins can create custom field definitions.',

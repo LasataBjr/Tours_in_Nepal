@@ -1,17 +1,46 @@
+import { useEffect, useState } from "react";
 import { useAdminAuth } from "../../features/admin/context/AdminAuthContext";
-import { FiMap, FiCalendar, FiMessageSquare, FiUsers, FiTrendingUp, FiArrowUpRight } from "react-icons/fi";
+import { FiMap, FiCalendar, FiMessageSquare, FiUsers, FiTrendingUp, FiArrowUpRight, FiMail, FiCompass, FiClock } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { usePageTitle } from "../../features/admin/context/PageTitleContext";
+import { contactInquiryService } from "../../features/admin/features/contact/services/contactInquiryService";
+import ContactInquiryStatusBadge from "../../features/admin/features/contact/components/ContactInquiryStatusBadge";
 
 export default function AdminDashboard() {
   usePageTitle('Admin Dashboard', 'Overview of your tours & bookings system');
   const { user, isSuperAdmin } = useAdminAuth();
 
-  // Mock stat cards — you can easily tie these to real API counts later
+  const [recentContactInquiries, setRecentContactInquiries] = useState([]);
+  const [contactTotal, setContactTotal] = useState("14");
+  const [loadingContacts, setLoadingContacts] = useState(true);
+
+  // Fetch recent contact inquiries and total count for dashboard metrics
+  useEffect(() => {
+    async function fetchDashboardData() {
+      try {
+        setLoadingContacts(true);
+        const response = await contactInquiryService.getAll({ per_page: 5 });
+        const paginator = response.data;
+        
+        setRecentContactInquiries(paginator?.data || []);
+        if (paginator?.total !== undefined) {
+          setContactTotal(String(paginator.total));
+        }
+      } catch (err) {
+        console.error("Failed to load contact inquiries summary for dashboard:", err);
+      } finally {
+        setLoadingContacts(false);
+      }
+    }
+
+    fetchDashboardData();
+  }, []);
+
+  // Stats cards grid
   const stats = [
     { name: "Total Tour Packages", value: "12", icon: FiMap, change: "+2 this month", color: "bg-emerald-50 text-emerald-600 border-emerald-100" },
     { name: "Active Bookings", value: "28", icon: FiCalendar, change: "+12% vs last month", color: "bg-blue-50 text-blue-600 border-blue-100" },
-    { name: "Customer Inquiries", value: "14", icon: FiMessageSquare, change: "4 pending review", color: "bg-amber-50 text-amber-600 border-amber-100" },
+    { name: "Contact Inquiries", value: contactTotal, icon: FiMessageSquare, change: "Requires review", color: "bg-amber-50 text-amber-600 border-amber-100" },
     { name: "Total Customers", value: "154", icon: FiUsers, change: "+8 new today", color: "bg-purple-50 text-purple-600 border-purple-100" },
   ];
 
@@ -63,7 +92,7 @@ export default function AdminDashboard() {
         })}
       </div>
 
-      {/* Quick Actions / Recent Overview Section */}
+      {/* Quick Actions & Links Section */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-2xl bg-white p-6 shadow-xs border border-gray-200">
           <h3 className="text-base font-semibold text-gray-900 mb-4">Quick Management Links</h3>
@@ -76,33 +105,53 @@ export default function AdminDashboard() {
               <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-700">Testimonials</span>
               <FiArrowUpRight className="h-4 w-4 text-gray-400 group-hover:text-emerald-600" />
             </Link>
-            <Link to="/admin/bookings" className="flex items-center justify-between p-3.5 rounded-xl border border-gray-100 bg-gray-50 hover:bg-emerald-50 hover:border-emerald-200 transition-colors group">
-              <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-700">View Bookings</span>
-              <FiArrowUpRight className="h-4 w-4 text-gray-400 group-hover:text-emerald-600" />
+            <Link to="/admin/contact-inquiries" className="flex items-center justify-between p-3.5 rounded-xl border border-gray-100 bg-gray-50 hover:bg-amber-50 hover:border-amber-200 transition-colors group">
+              <span className="text-sm font-medium text-gray-700 group-hover:text-amber-700">Contact Inquiries</span>
+              <FiMail className="h-4 w-4 text-gray-400 group-hover:text-amber-600" />
             </Link>
-            <Link to="/admin/customers" className="flex items-center justify-between p-3.5 rounded-xl border border-gray-100 bg-gray-50 hover:bg-emerald-50 hover:border-emerald-200 transition-colors group">
-              <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-700">Customers List</span>
-              <FiArrowUpRight className="h-4 w-4 text-gray-400 group-hover:text-emerald-600" />
+            <Link to="/admin/custom-trip-inquiries" className="flex items-center justify-between p-3.5 rounded-xl border border-gray-100 bg-gray-50 hover:bg-blue-50 hover:border-blue-200 transition-colors group">
+              <span className="text-sm font-medium text-gray-700 group-hover:text-blue-700">Custom Trip Requests</span>
+              <FiCompass className="h-4 w-4 text-gray-400 group-hover:text-blue-600" />
             </Link>
           </div>
         </div>
 
+        {/* Recent Contact Inquiries Summary Widget */}
         <div className="rounded-2xl bg-white p-6 shadow-xs border border-gray-200 flex flex-col justify-between">
           <div>
-            <h3 className="text-base font-semibold text-gray-900 mb-2">System Status</h3>
-            <p className="text-sm text-gray-500 mb-4">API connection to Laravel backend is stable and running smoothly.</p>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm py-2 border-b border-gray-100">
-                <span className="text-gray-600">Database Connection</span>
-                <span className="font-semibold text-emerald-600">Connected</span>
-              </div>
-              <div className="flex items-center justify-between text-sm py-2 border-b border-gray-100">
-                <span className="text-gray-600">Sanctum Authentication</span>
-                <span className="font-semibold text-emerald-600">Active</span>
-              </div>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-semibold text-gray-900">Recent Contact Messages</h3>
+              <Link to="/admin/contact-inquiries" className="text-xs font-semibold text-blue-600 hover:underline">
+                View All →
+              </Link>
             </div>
+
+            {loadingContacts ? (
+              <p className="text-sm text-gray-500 py-6 text-center">Loading inquiries...</p>
+            ) : recentContactInquiries.length > 0 ? (
+              <div className="divide-y divide-gray-100">
+                {recentContactInquiries.slice(0, 3).map((item) => (
+                  <div key={item.id} className="py-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{item.name}</p>
+                      <p className="text-xs text-gray-500 truncate max-w-[220px]">{item.subject}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <ContactInquiryStatusBadge status={item.status} />
+                      <Link 
+                        to={`/admin/contact-inquiries/${item.id}`}
+                        className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                      >
+                        Open
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500 py-6 text-center">No contact inquiries found.</p>
+            )}
           </div>
-          <p className="text-xs text-gray-400 mt-4">Logged in as {user?.email}</p>
         </div>
       </div>
     </div>

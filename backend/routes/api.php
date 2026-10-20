@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
 use App\Http\Controllers\Api\V1\Admin\BlogCategoryController as AdminBlogCategoryController;
 use App\Http\Controllers\Api\V1\Admin\BlogPostController as AdminBlogPostController;
 use App\Http\Controllers\Api\V1\Admin\TestimonialController as AdminTestimonialController;
+use App\Http\Controllers\Api\V1\Admin\ContactInquiryController as AdminContactInquiryController;
 use App\Http\Controllers\Api\V1\Admin\SettingController as AdminSettingController;
 
 
@@ -183,13 +184,17 @@ Route::prefix('v1')->group(function () {
             Route::match(['put', 'patch'], '/blog-categories/{id}', [AdminBlogCategoryController::class, 'update']);
             Route::delete('/blog-categories/{id}', [AdminBlogCategoryController::class, 'destroy']);
 
-
             // Secure Administrative Blog Posts
             Route::get('/blog-posts', [AdminBlogPostController::class, 'index']);
             Route::post('/blog-posts', [AdminBlogPostController::class, 'store']);
             Route::get('/blog-posts/{id}', [AdminBlogPostController::class, 'show']);
             Route::match(['put', 'patch'], '/blog-posts/{id}', [AdminBlogPostController::class, 'update']);
             Route::delete('/blog-posts/{id}', [AdminBlogPostController::class, 'destroy']);
+
+            
+            Route::get('/contact-inquiries', [AdminContactInquiryController::class, 'index']);
+            Route::get('/contact-inquiries/{id}', [AdminContactInquiryController::class, 'show']);
+            Route::patch('/contact-inquiries/{id}', [AdminContactInquiryController::class, 'update']);
 
             // Testimonials
             Route::get('/testimonials', [AdminTestimonialController::class, 'index']);

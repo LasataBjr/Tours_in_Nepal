@@ -152,5 +152,11 @@ export const ENDPOINTS = {
 
     CUSTOM_INQUIRIES: '/v1/admin/custom-trip-inquiries',
     CUSTOM_INQUIRY_DETAIL: (id) => `/v1/admin/custom-trip-inquiries/${id}`,
+
+    CONTACT_INQUIRIES: {
+        INDEX: "/v1/admin/contact-inquiries",
+        SHOW: (id) => `/v1/admin/contact-inquiries/${id}`,
+        UPDATE_STATUS: (id) => `/v1/admin/contact-inquiries/${id}`,
+    },
   },
 };
