@@ -31,6 +31,8 @@ export const ENDPOINTS = {
     LOGIN: '/v1/admin/login',
     LOGOUT: '/v1/admin/logout',
 
+    DASHBOARD: "/v1/admin/dashboard",
+
     PROFILE: {
       SHOW: '/v1/admin/profile',
       CHANGE_PASSWORD: '/v1/admin/profile/change-password',

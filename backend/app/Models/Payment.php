@@ -15,6 +15,7 @@ class Payment extends Model
         'gateway',
         'payment_method',
         'payment_reference',
+        'gateway_payment_id',
         'gateway_transaction_id',
         'amount',
         'currency',
@@ -81,4 +82,5 @@ class Payment extends Model
     {
         return $this->belongsTo(User::class, 'verified_by');
     }
+    
 }

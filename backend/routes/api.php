@@ -235,17 +235,19 @@ Route::prefix('v1')->group(function () {
 
     //Booking
     Route::post('/bookings', [BookingController::class, 'store']);
+    Route::get('/bookings/{bookingReference}/payment', [BookingController::class, 'paymentDetails']);
+    Route::get('/bookings/{bookingReference}/confirmation', [BookingController::class, 'paymentConfirmation']);
 
     //Financial Gateway Communication Channels
-    Route::post('/payments/initiate', [PaymentController::class, 'initiate']);
-    Route::post('/payments/verify', [PaymentController::class, 'verify']);
-    // Unauthenticated Payment Callback Route
-    Route::get('/payments/khalti/callback', [PaymentController::class, 'khaltiCallback'])
-            ->name('payments.khalti.callback');;
+    Route::prefix('payments')->middleware('throttle:10,1')->group(function () {
+        Route::post('/initiate', [PaymentController::class, 'initiate']);
+        Route::post('/verify', [PaymentController::class, 'verify']);
+        Route::post('/manual', [PaymentController::class, 'createManualPayment']);
+        Route::post('/manual/proof', [PaymentController::class, 'submitManualPaymentProof']);
+    });
 
-    // Manual Payment Route
-    Route::post('/payments/manual', [PaymentController::class, 'createManualPayment']);
-    Route::post('payments/manual/proof', [PaymentController::class, 'submitManualPaymentProof']);
+    // Gateway callback
+    Route::get('/payments/khalti/callback', [PaymentController::class, 'khaltiCallback'])->name('payments.khalti.callback');
 
     //Offer Promotion
     Route::get('/offers', [OfferController::class, 'index']);

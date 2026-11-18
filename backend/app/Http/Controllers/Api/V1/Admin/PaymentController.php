@@ -307,6 +307,14 @@ class PaymentController extends Controller
             return response()->json(['success' => false, 'message' => 'Target payment record not found.'], 404);
         }
 
+        // Manual payments must go through the dedicated verification workflow.
+        if ($payment->gateway === 'manual') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Manual payments must be approved or rejected using the manual verification endpoints.',
+            ], 422);
+        }
+
         $currentStatus = $payment->status;
 
         // ---EXPLICIT FINANCIAL STATE MACHINE TRANSITION RULES MATRIX ---
@@ -320,7 +328,7 @@ class PaymentController extends Controller
 
         $validator = Validator::make($request->all(), [
             'status' => 'required|string|in:pending,completed,failed,refunded',
-            // RECONCILED FIX 4: Prevent duplicate bank transaction IDs across completed payments
+            // Prevent duplicate bank transaction IDs across completed payments
             'gateway_transaction_id' => 'required_if:status,completed|nullable|string|max:100|unique:payments,gateway_transaction_id,' . $payment->id,
         ]);
 

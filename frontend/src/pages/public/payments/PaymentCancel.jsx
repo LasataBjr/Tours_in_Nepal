@@ -4,6 +4,8 @@ export default function PaymentCancel() {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
 
+    const bookingReference = searchParams.get("booking_reference");
+
     // eSewa returns ?data=...
     const esewaData = searchParams.get("data");
 
@@ -18,7 +20,14 @@ export default function PaymentCancel() {
     const gateway = (khaltiPidx || paymentRef) ? "Khalti" : esewaData ? "eSewa" : null;
 
     const handleRetry = () => {
-        navigate("/checkout");
+        if (!bookingReference) {
+            console.error("Booking reference is missing from the payment cancellation URL.");
+            return;
+        }
+
+        navigate(
+            `/payment/retry/${encodeURIComponent(bookingReference)}`
+        );
     };
 
     // Construct best available reference label
@@ -58,6 +67,13 @@ export default function PaymentCancel() {
                         {activeRef
                             ? `Reference: ${activeRef}`
                             : "eSewa Payment Session"}
+                    </p>
+                )}
+
+                {/* Booking Reference */}
+                {bookingReference && (
+                    <p className="mt-3 text-sm text-slate-500">
+                        Booking Reference: {bookingReference}
                     </p>
                 )}
 

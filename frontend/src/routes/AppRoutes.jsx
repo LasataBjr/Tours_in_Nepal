@@ -21,6 +21,12 @@ import ContactPage from "../pages/public/ContactPage";
 import CustomInquiryPage from "../pages/public/CustomTripInquiryPage";
 import PolicyPage from "../pages/public/PolicyPage";
 import NotFound from "../pages/public/NotFound";
+import BookingPage from "../pages/public/booking/BookingPage";
+import PaymentPage from "../pages/public/payments/PaymentPage";
+import PaymentCancel from "../pages/public/payments/PaymentCancel";
+import PaymentRetryPage from "../pages/public/payments/PaymentRetryPage";
+import PaymentSuccess from "../pages/public/payments/PaymentSuccess";
+import PaymentPending from "../pages/public/payments/PaymentPending";
 
 // Admin Pages
 import AdminLogin from "../pages/admin/AdminLogin";
@@ -58,6 +64,9 @@ import ChangePassword from "../pages/admin/ChangePassword";
 import SettingsEdit from "../features/admin/features/settings/pages/SettingsEdit";
 import CustomTripInquiryIndex from "../features/admin/features/custom-inquiry/pages/CustomTripInquiryIndex";
 import CustomTripInquiryDetail from "../features/admin/features/custom-inquiry/pages/CustomTripInquiryDetail";
+import ContactInquiryIndex from "../features/admin/features/contact/pages/ContactInquiryIndex";
+import ContactInquiryShow from "../features/admin/features/contact/pages/ContactInquiryShow";
+
 
 
 function AppRoutes() {
@@ -78,6 +87,16 @@ function AppRoutes() {
                         {/* Destination Routes */}
                         <Route path="/destinations" element={<DestinationIndex />} />
                         <Route path="/destinations/:slug" element={<DestinationDetails />} />
+
+                        {/* Booking Routes */}
+                        <Route path="/booking/:slug" element={<BookingPage />} />
+
+                        {/* Payment Routes */}
+                        <Route path="/payment/:bookingReference" element={<PaymentPage />} />
+                        <Route path="/payment/failed" element={<PaymentCancel />} />
+                        <Route path="/payment/retry/:bookingReference" element={<PaymentRetryPage />}/>
+                        <Route path="/payment/success" element={<PaymentSuccess />} />
+                        <Route path="/payment/pending" element={<PaymentPending />} />
                         
                         {/* Blog Routes */}
                         <Route path="/blog" element={<BlogIndex />} />
@@ -146,7 +165,9 @@ function AppRoutes() {
                             <Route path="custom-trip-inquiries" element={<CustomTripInquiryIndex />} />
                             <Route path="custom-trip-inquiries/:id" element={<CustomTripInquiryDetail />} />
                             
-
+                            <Route path="contact-inquiries" element={<ContactInquiryIndex />} />
+                            <Route path="contact-inquiries/:id" element={<ContactInquiryShow />} />
+                            
                         </Route>
                     </Route>
 

@@ -16,21 +16,8 @@ class ManualPaymentVerificationService
     public function approve(Payment $payment, int $verifiedBy): Payment
     {
         return DB::transaction(function () use ($payment, $verifiedBy) {
-            $lockedPayment = Payment::where('id', $payment->id)
-                            ->lockForUpdate() // Lock the payment record to prevent concurrent modifications
-                            ->first();
-
-            if (!$lockedPayment) {
-                throw new InvalidArgumentException('Payment record not found.');
-            }
-
-            $this->validateManualPayment($lockedPayment);
-
-            if ($lockedPayment->status !== 'awaiting_verification') {
-                throw new InvalidArgumentException('Only payments awaiting verification can be approved.');
-            }
-
-            $booking = Booking::where('id', $lockedPayment->booking_id)
+            // 1. Lock booking first to align lock acquisition order across payment services
+            $booking = Booking::where('id', $payment->booking_id)
                 ->lockForUpdate()
                 ->first();
 
@@ -42,11 +29,45 @@ class ManualPaymentVerificationService
                 throw new InvalidArgumentException('This booking is not available for manual payment approval.');
             }
 
+            // 2. Lock target payment record
+            $lockedPayment = Payment::where('id', $payment->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$lockedPayment) {
+                throw new InvalidArgumentException('Payment record not found.');
+            }
+
+            $this->validateManualPayment($lockedPayment);
+
+            if ($lockedPayment->status !== 'awaiting_verification') {
+                throw new InvalidArgumentException('Only payments awaiting verification can be approved.');
+            }
+
+            if (!$lockedPayment->manualPaymentDetail()->exists()) {
+                throw new InvalidArgumentException(
+                    'Payment proof has not been submitted for this payment.'
+                );
+            }
+
+            // 3. Defense-in-depth: Ensure booking doesn't already have another completed payment
+            $alreadyPaid = Payment::where('booking_id', $booking->id)
+                ->where('id', '!=', $lockedPayment->id)
+                ->where('status', 'completed')
+                ->exists();
+
+            if ($alreadyPaid) {
+                throw new InvalidArgumentException('This booking already has a completed payment.');
+            }
+
+            // 4. State updates with unified timestamp
+            $now = now();
+
             $lockedPayment->update([
-                'status'  => 'completed',
-                'paid_at' => now(),
-                'verified_by' => $verifiedBy,
-                'verified_at' => now(),
+                'status'           => 'completed',
+                'paid_at'          => $now,
+                'verified_by'      => $verifiedBy,
+                'verified_at'      => $now,
                 'rejection_reason' => null,
             ]);
 
@@ -62,9 +83,24 @@ class ManualPaymentVerificationService
      * Reject a manual payment transaction.
      * Transitions: Payment (awaiting_verification -> failed), Booking (* -> awaiting_payment)
      */
-    public function reject(Payment $payment, int $verifiedBy, ?string $reason = null): Payment // ?string $reason = null ---> parameter added to allow optional rejection reason
+    public function reject(Payment $payment, int $verifiedBy, ?string $reason = null): Payment
     {
         return DB::transaction(function () use ($payment, $verifiedBy, $reason) {
+            // 1. Lock booking first to maintain consistent lock ordering
+            $booking = Booking::where('id', $payment->booking_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$booking) {
+                throw new InvalidArgumentException('Booking associated with this payment was not found.');
+            }
+
+            // Defensive Rule: Don't allow rejection of payment if booking is already confirmed/cancelled
+            if (!in_array($booking->status, ['pending', 'awaiting_payment'], true)) {
+                throw new InvalidArgumentException('This booking status does not allow payment rejection.');
+            }
+
+            // 2. Lock target payment record
             $lockedPayment = Payment::where('id', $payment->id)
                 ->lockForUpdate()
                 ->first();
@@ -79,20 +115,12 @@ class ManualPaymentVerificationService
                 throw new InvalidArgumentException('Only payments awaiting verification can be rejected.');
             }
 
-            $booking = Booking::where('id', $lockedPayment->booking_id)
-                ->lockForUpdate()
-                ->first();
-
-            if (!$booking) {
-                throw new InvalidArgumentException('Booking associated with this payment was not found.');
-            }
-
+            // 3. State updates
             $lockedPayment->update([
-                'status' => 'failed',
-                'verified_by' => $verifiedBy,
-                'verified_at' => now(),
+                'status'           => 'failed',
+                'verified_by'      => $verifiedBy,
+                'verified_at'      => now(),
                 'rejection_reason' => $reason,
-
             ]);
 
             if ($booking->status !== 'awaiting_payment') {

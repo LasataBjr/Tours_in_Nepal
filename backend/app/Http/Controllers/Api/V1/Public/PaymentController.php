@@ -16,7 +16,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -56,7 +55,7 @@ class PaymentController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'booking_reference' => 'required|string|exists:bookings,booking_reference',
-            'gateway' => 'required|string|in:stripe,esewa,khalti',
+            'gateway' => 'required|string|in:esewa,khalti',
             'success_url' => 'required|url',
             'cancel_url' => 'required|url',
         ]);
@@ -69,58 +68,30 @@ class PaymentController extends Controller
             ], 422);
         }
 
-        /* Only bookings that still require payment may create a new payment attempt.*/
-        $booking = Booking::where('booking_reference', $request->input('booking_reference'))
-            ->whereIn('status', ['pending', 'awaiting_payment'])
-            ->first();
-
-        if (!$booking) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Active booking record not found or payment has already been processed.',
-            ], 404);
-        }
-        // Centralized check for completed or active payment attempts
-        $this->paymentAttemptService ->ensureCanCreateAttempt($booking);
-
-        /* A completed payment is terminal. Prevent duplicate attempts. */
-        $completedPaymentExists = Payment::where('booking_id', $booking->id)
-            ->where('status', 'completed')
-            ->exists();
-
-        if ($completedPaymentExists) {
-            return response()->json([
-                'success' => false,
-                'message' => 'This booking already has a completed payment.',
-            ], 409);
-        }
-
-        /* Check for an existing unexpired active (pending) payment attempt */
-        $activePayment = $booking->payments()
-            ->where('status', 'pending')
-            ->where(function ($query) {
-                $query->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', now());
-            })
-            ->latest('id')
-            ->first();
-
-        if ($activePayment) {
-            return response()->json([
-                'success' => false,
-                'message' => 'An active payment attempt already exists for this booking.',
-                'payment' => $activePayment,
-            ], 409);
-        }
-
         try {
-            return DB::transaction(function () use ($request, $booking) {
+            /*
+            * Step 1: Create the payment record and lock the booking.
+            * No external gateway request happens inside this transaction.
+            */
+            $payment = DB::transaction(function () use ($request) {
 
-                /* Internal payment reference. */
-                $paymentReference = 'PAY-' . strtoupper(Str::random(4)) . '-' . $booking->booking_reference;
+                $booking = Booking::where(
+                    'booking_reference',
+                    $request->input('booking_reference')
+                )
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$booking) {
+                    throw new InvalidArgumentException(
+                        'Booking not found.'
+                    );
+                }
+
+                $this->paymentAttemptService->ensureCanCreateAttempt($booking);
+
                 $gateway = $request->input('gateway');
 
-                // 1. Establish Commercial & Gateway Currencies
                 $amount = (float) $booking->total_amount;
                 $currency = strtoupper($booking->currency);
 
@@ -129,13 +100,11 @@ class PaymentController extends Controller
                     default => $currency,
                 };
 
-                // Default state assuming 1:1 same currency
                 $gatewayAmount = $amount;
                 $exchangeRate = 1.000000;
                 $baseExchangeRate = 1.000000;
                 $fxBufferPercent = 0.00;
 
-                // 2. Perform FX Conversion via CurrencyConversionService when currencies differ
                 if ($currency !== $gatewayCurrency) {
                     $conversion = $this->currencyConverter->convertForGateway(
                         $amount,
@@ -149,120 +118,101 @@ class PaymentController extends Controller
                     $fxBufferPercent = $conversion['buffer_percent'];
                 }
 
-                // 3. Create Payment Ledger with Full FX Audit Trail
+                $paymentReference = 'PAY-' .
+                    strtoupper(Str::random(4)) . '-' .
+                    $booking->booking_reference;
+
                 $payment = Payment::create([
                     'booking_id' => $booking->id,
                     'gateway' => $gateway,
                     'payment_method' => $gateway,
                     'payment_reference' => $paymentReference,
-                    'gateway_transaction_id' => null,
 
-                    // Original commercial amount
                     'amount' => $amount,
                     'currency' => $currency,
 
-                    // Amount actually sent to gateway
                     'gateway_amount' => $gatewayAmount,
                     'gateway_currency' => $gatewayCurrency,
 
-                    // FX audit information
                     'base_exchange_rate' => $baseExchangeRate,
                     'fx_buffer_percent' => $fxBufferPercent,
                     'exchange_rate' => $exchangeRate,
 
                     'status' => 'pending',
                     'raw_response' => null,
-                    'paid_at' => null,
 
                     'expires_at' => now()->addMinutes(
-                        (int) config('services.payments.attempt_expiry_minutes', 15)
+                        (int) config(
+                            'services.payments.attempt_expiry_minutes',
+                            15
+                        )
                     ),
                 ]);
 
-                /** Transition booking status to awaiting_payment */
                 if ($booking->status !== 'awaiting_payment') {
-                    $booking->update(['status' => 'awaiting_payment']);
+                    $booking->update([
+                        'status' => 'awaiting_payment',
+                    ]);
                 }
 
-                /* Gateway-specific initialization */
-                switch ($payment->gateway) {
-                    case 'esewa':
-                        $checkoutData = $this->esewaPaymentService->initiate(
-                            $payment,
-                            $request->input('success_url'),
-                            $request->input('cancel_url')
-                        );
-
-                        return response()->json([
-                            'success' => true,
-                            'message' => 'eSewa payment checkout initialized successfully.',
-                            'data' => array_merge(
-                                [
-                                    'payment_reference' => $payment->payment_reference,
-                                    'gateway' => $payment->gateway,
-                                    'original_amount' => (float) $payment->amount,
-                                    'original_currency' => $payment->currency,
-                                    'converted_gateway_amount' => (float) $payment->gateway_amount,
-                                    'gateway_currency' => $payment->gateway_currency,
-                                    'base_exchange_rate' => (float) $payment->base_exchange_rate,
-                                    'fx_buffer_percent' => (float) $payment->fx_buffer_percent,
-                                    'exchange_rate' => (float) $payment->exchange_rate,
-                                ],
-                                $checkoutData
-                            ),
-                        ], 201);
-
-                    case 'khalti':
-                        $checkoutData = $this->khaltiPaymentService->initiate(
-                            $payment,
-                            route('payments.khalti.callback')
-                        );
-
-                        return response()->json([
-                            'success' => true,
-                            'message' => 'Khalti payment checkout initialized successfully.',
-                            'data' => array_merge(
-                                [
-                                    'payment_reference' => $payment->payment_reference,
-                                    'gateway' => $payment->gateway,
-                                    'original_amount' => (float) $payment->amount,
-                                    'original_currency' => $payment->currency,
-                                    'converted_gateway_amount' => (float) $payment->gateway_amount,
-                                    'gateway_currency' => $payment->gateway_currency,
-                                    'exchange_rate' => (float) $payment->exchange_rate,
-                                ],
-                                $checkoutData
-                            ),
-                        ], 201);
-
-                    case 'stripe':
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Stripe payment gateway integration is not configured yet.',
-                        ], 501);
-
-                    default:
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Unsupported payment gateway.',
-                        ], 422);
-                }
+                return $payment;
             });
+
+            /*
+            * Step 2: Contact the gateway after the transaction commits.
+            */
+            if ($payment->gateway === 'esewa') {
+                $checkoutData = $this->esewaPaymentService->initiate(
+                    $payment,
+                    $request->input('success_url'),
+                    $request->input('cancel_url')
+                );
+            } else {
+                $checkoutData = $this->khaltiPaymentService->initiate(
+                    $payment,
+                    route('payments.khalti.callback')
+                );
+
+                $payment->update([
+                    'gateway_payment_id' => $checkoutData['gateway_payment_id'],
+                    'raw_response' => $checkoutData['raw_response'] ?? null,
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => ucfirst($payment->gateway) .
+                    ' payment checkout initialized successfully.',
+                'data' => array_merge([
+                    'payment_reference' => $payment->payment_reference,
+                    'gateway' => $payment->gateway,
+                    'original_amount' => (float) $payment->amount,
+                    'original_currency' => $payment->currency,
+                    'converted_gateway_amount' => (float) $payment->gateway_amount,
+                    'gateway_currency' => $payment->gateway_currency,
+                    'exchange_rate' => (float) $payment->exchange_rate,
+                ], $checkoutData),
+            ], 201);
+
         } catch (InvalidArgumentException $e) {
-            Log::error(
-                'Payment currency conversion failed.',
-                [
-                    'booking_reference' => $request->input('booking_reference'),
-                    'currency' => $booking->currency ?? null,
-                    'gateway' => $request->input('gateway'),
-                    'error' => $e->getMessage(),
-                ]
-            );
 
             return response()->json([
                 'success' => false,
-                'message' => 'Payment currency conversion is not available for this currency.',
+                'message' => $e->getMessage(),
             ], 422);
+
+        } catch (Throwable $e) {
+
+            Log::error('Payment initiation failed.', [
+                'booking_reference' => $request->input('booking_reference'),
+                'gateway' => $request->input('gateway'),
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to initialize payment. Please check your booking payment status before retrying.',
+            ], 502);
         }
     }
 
@@ -469,157 +419,212 @@ class PaymentController extends Controller
      */
     public function khaltiCallback(Request $request)
     {
-        $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
-        $pidx = $request->query('pidx');
+        $frontendUrl = rtrim(
+            config('app.frontend_url', 'http://localhost:5173'),
+            '/'
+        );
 
-        // Extract status from query parameters sent in Khalti's redirect URL
-        $urlStatus = strtoupper((string) $request->query('status', ''));
+        // pidx identifies the Khalti payment session.
+        $pidx = trim((string) $request->query('pidx', ''));
 
-        //Validate callback request
-        if (!$pidx) {
+        if ($pidx === '') {
             Log::warning('Khalti callback received without pidx.');
 
-            return redirect("{$frontendUrl}/payment/failed?reason=missing_pidx");
-        }
-
-        //Find payment using pidx        
-        $payment = Payment::where('gateway_transaction_id', $pidx)->first();
-
-        if (!$payment) {
-            Log::warning('Khalti callback payment not found.', ['pidx' => $pidx]);
-
-            return redirect("{$frontendUrl}/payment/failed?reason=payment_not_found");
-        }
-
-        //Idempotency protection
-        if ($payment->status === 'completed') {
             return redirect(
-                "{$frontendUrl}/payment/success?payment_reference=" . urlencode($payment->payment_reference)
+                "{$frontendUrl}/payment/failed?reason=missing_pidx"
             );
         }
 
-        //Handle Explicit Failure / Cancellation directly from Return URL
-        /* Khalti explicitly tells us in the return URL that the user canceled
-        | or the transaction expired/failed, mark the payment as failed immediately
-        | without waiting for or depending on server lookup delays.
-        */
-        $failedStatuses = ['EXPIRED', 'CANCELED', 'USER CANCELED', 'FAILED'];
+        // Find payment using the stored Khalti pidx.
+        $payment = Payment::where('gateway', 'khalti')
+            ->where('gateway_payment_id', $pidx)
+            ->with('booking')
+            ->first();
 
-        if (in_array($urlStatus, $failedStatuses)) {
-            DB::transaction(function () use ($payment, $urlStatus) {
-                $lockedPayment = Payment::where('id', $payment->id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (!$lockedPayment || $lockedPayment->status === 'completed') {
-                    return;
-                }
-
-                $lockedPayment->update([
-                    'status' => 'failed',
-                    'raw_response' => array_merge(
-                        $lockedPayment->raw_response ?? [],
-                        ['cancellation_reason' => $urlStatus, 'canceled_at' => now()->toIso8601String()]
-                    ),
-                ]);
-            });
+        if (!$payment) {
+            Log::warning('Khalti callback payment not found.', [
+                'pidx' => $pidx,
+            ]);
 
             return redirect(
-                "{$frontendUrl}/payment/failed?payment_reference="
-                . urlencode($payment->payment_reference)
-                . '&status='
-                . urlencode($urlStatus)
+                "{$frontendUrl}/payment/failed?reason=payment_not_found"
+            );
+        }
+
+        // Resolve booking reference directly from the database.
+        $bookingReference = DB::table('bookings')
+            ->where('id', $payment->booking_id)
+            ->value('booking_reference');
+
+        if (!$bookingReference) {
+            Log::error('Booking reference missing for Khalti payment.', [
+                'payment_id' => $payment->id,
+                'payment_reference' => $payment->payment_reference,
+                'booking_id' => $payment->booking_id,
+            ]);
+
+            return redirect(
+                "{$frontendUrl}/payment/pending?"
+                . http_build_query([
+                    'payment_reference' => $payment->payment_reference,
+                    'status' => 'booking_reference_missing',
+                ])
+            );
+        }
+
+        // Completed payments must never be processed again.
+       if ($payment->status === 'completed') {
+            return redirect(
+                "{$frontendUrl}/payment/success?"
+                . http_build_query([
+                    'payment_reference' => $payment->payment_reference,
+                    'booking_reference' => $bookingReference,
+                ])
             );
         }
 
         /*
-        |--------------------------------------------------------------------------
-        | 5. Verify payment directly with Khalti (Server-to-Server Lookup)
-        |--------------------------------------------------------------------------
-        |
-        | Success MUST strictly be verified via API lookup. Never trust URL params
-        | for completing a payment.
-        |
+        * IMPORTANT:
+        * Do not trust the status query parameter.
+        * Always ask Khalti to verify the payment.
         */
         try {
-            $verification = $this->khaltiPaymentService->verify($payment, $pidx);
-            $lookupStatus = strtoupper((string) ($verification['status'] ?? ''));
+            $verification = $this->khaltiPaymentService->verify(
+                $payment,
+                $pidx
+            );
 
-            // Successful payment
-            if ($verification['is_successful']) {
-                DB::transaction(function () use ($payment, $verification, $pidx) {
-                    $lockedPayment = Payment::where('id', $payment->id)
-                        ->lockForUpdate()
-                        ->first();
+            $outcome = $verification['outcome'] ?? 'unknown';
 
-                    if (!$lockedPayment) {
-                        throw new \RuntimeException('Payment record could not be locked.');
-                    }
+            /*
+            * Update payment state under a database lock.
+            */
+            $result = DB::transaction(function () use (
+                $payment,
+                $verification,
+                $outcome
+            ) {
+                $lockedPayment = Payment::where('id', $payment->id)
+                    ->lockForUpdate()
+                    ->with('booking')
+                    ->first();
 
-                    if ($lockedPayment->status === 'completed') {
-                        return;
-                    }
+                if (!$lockedPayment) {
+                    throw new \RuntimeException(
+                        'Payment record could not be found.'
+                    );
+                }
 
+                // Another callback may already have completed it.
+                if ($lockedPayment->status === 'completed') {
+                    return 'completed';
+                }
+
+                if ($outcome === 'success') {
                     $lockedPayment->update([
                         'status' => 'completed',
-                        'gateway_transaction_id' => $pidx,
-                        'paid_at' => $lockedPayment->paid_at ?? now(),
+                        'gateway_transaction_id' =>
+                            $verification['transaction_id'],
+                        'paid_at' => now(),
                         'raw_response' => $verification['raw_response'],
                     ]);
 
                     if ($lockedPayment->booking) {
-                        $lockedPayment->booking->update(['status' => 'confirmed']);
-                    }
-                });
-
-                return redirect(
-                    "{$frontendUrl}/payment/success?payment_reference=" . urlencode($payment->payment_reference)
-                );
-            }
-
-            // Secondary check: Server lookup reported explicit failure
-            if (in_array($lookupStatus, $failedStatuses)) {
-                DB::transaction(function () use ($payment, $verification) {
-                    $lockedPayment = Payment::where('id', $payment->id)
-                        ->lockForUpdate()
-                        ->first();
-
-                    if (!$lockedPayment || $lockedPayment->status === 'completed') {
-                        return;
+                        $lockedPayment->booking->update([
+                            'status' => 'confirmed',
+                        ]);
                     }
 
+                    return 'completed';
+                }
+
+                if ($outcome === 'failed') {
                     $lockedPayment->update([
                         'status' => 'failed',
-                        'raw_response' => $verification['raw_response'] ?? null,
+                        'raw_response' => $verification['raw_response'],
                     ]);
-                });
 
-                return redirect(
-                    "{$frontendUrl}/payment/failed?payment_reference="
-                    . urlencode($payment->payment_reference)
-                    . '&status='
-                    . urlencode($lookupStatus)
-                );
-            }
+                    return 'failed';
+                }
 
-            // Fallback for Pending / Initiated / Unknown states
-            return redirect(
-                "{$frontendUrl}/payment/pending?payment_reference="
-                . urlencode($payment->payment_reference)
-                . '&status='
-                . urlencode($lookupStatus)
-            );
+                if ($outcome === 'cancelled') {
+                    $lockedPayment->update([
+                        'status' => 'cancelled',
+                        'raw_response' => $verification['raw_response'],
+                    ]);
 
-        } catch (\Throwable $exception) {
+                    return 'cancelled';
+                }
+
+                if ($outcome === 'refunded') {
+                    $lockedPayment->update([
+                        'status' => 'refunded',
+                        'raw_response' => $verification['raw_response'],
+                    ]);
+
+                    return 'refunded';
+                }
+
+                // Pending or unknown: do not mark as failed.
+                return 'pending';
+            });
+
+            $reference = urlencode($payment->payment_reference);
+
+            return match ($result) {
+                'completed' => redirect(
+                    "{$frontendUrl}/payment/success?"
+                    . http_build_query([
+                        'payment_reference' => $payment->payment_reference,
+                        'booking_reference' => $payment->booking?->booking_reference,
+                    ])
+                ),
+
+                'failed', 'cancelled' => redirect(
+                    "{$frontendUrl}/payment/failed?payment_reference={$reference}"
+                    . '&status=' . urlencode($result)
+                ),
+
+                'refunded' => redirect(
+                    "{$frontendUrl}/payment/failed?payment_reference={$reference}"
+                    . '&status=refunded'
+                ),
+
+                'pending' => redirect(
+                    "{$frontendUrl}/payment/pending?"
+                    . http_build_query([
+                        'payment_reference' => $payment->payment_reference,
+                        'booking_reference' => $bookingReference,
+                        'status' => 'verification_pending',
+                    ])
+                ),
+
+                default => redirect(
+                    "{$frontendUrl}/payment/pending?payment_reference={$reference}"
+                    . '&status=pending'
+                ),
+            };
+
+        } catch (Throwable $exception) {
+
             Log::error('Khalti callback verification failed.', [
-                'payment_id'        => $payment->id,
+                'payment_id' => $payment->id,
                 'payment_reference' => $payment->payment_reference,
-                'pidx'              => $pidx,
-                'error'             => $exception->getMessage(),
+                'pidx' => $pidx,
+                'error' => $exception->getMessage(),
             ]);
 
+            /*
+            * Do not mark the payment failed.
+            * The lookup may have failed temporarily.
+            */
             return redirect(
-                "{$frontendUrl}/payment/failed?payment_reference=" . urlencode($payment->payment_reference)
+                "{$frontendUrl}/payment/pending?"
+                . http_build_query([
+                    'payment_reference' => $payment->payment_reference,
+                    'booking_reference' => $payment->booking?->booking_reference,
+                    'status' => 'verification_pending',
+                ])
             );
         }
     }
@@ -750,88 +755,90 @@ class PaymentController extends Controller
      *
      * POST /api/v1/payments/manual/proof
      */
-    public function submitManualPaymentProof(SubmitManualPaymentProofRequest $request): JsonResponse
-    {
+    public function submitManualPaymentProof(SubmitManualPaymentProofRequest $request): JsonResponse {
+    try {
+        $details = [
+            'transfer_reference' => $request->input('transfer_reference'),
+            'mtcn' => $request->input('mtcn'),
+            'sender_full_name' => $request->input('sender_full_name'),
+            'sender_country' => $request->input('sender_country'),
+        ];
+
+        $manualDetails = $this->manualPaymentProofService->submitProof(
+            $request->input('booking_reference'),
+            $request->input('payment_reference'),
+            $details,
+            $request->file('proof_file')
+        );
+
         $payment = Payment::where(
-            'payment_reference', $request->input('payment_reference')
-        )->firstOrFail();
+            'payment_reference',
+            $request->input('payment_reference')
+        )
+            ->with([
+                'manualPaymentDetail',
+                'mediaAttachments.media',
+            ])
+            ->firstOrFail();
 
-        if (!$payment) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Payment not found.',
-            ], 404);
-        }
+        $proofAttachment = $payment->mediaAttachments
+            ->where('collection', 'payment_proof')
+            ->sortByDesc('id')
+            ->first();
 
-        try {
-            $details = [
-                'transfer_reference' => $request->input('transfer_reference'),
-                'mtcn' => $request->input('mtcn'),
-                'sender_full_name' => $request->input('sender_full_name'),
-                'sender_country' => $request->input('sender_country'),
-            ];
+        return response()->json([
+            'success' => true,
+            'message' => 'Payment proof submitted successfully.',
+            'data' => [
+                'payment_reference' => $payment->payment_reference,
+                'payment_method' => $payment->payment_method,
+                'amount' => (float) $payment->amount,
+                'currency' => $payment->currency,
+                'status' => $payment->status,
 
-            $manualDetails = $this->manualPaymentProofService->submitProof($payment, $details, $request->file('proof_file'));
-            $payment->refresh();
-            $payment->load(['manualPaymentDetail', 'mediaAttachments.media',]);
-            $proofAttachment = $payment->mediaAttachments
-                                ->where('collection', 'payment_proof')
-                                ->sortByDesc('id')
-                                ->first();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Payment proof submitted successfully.',
-                'data' => [
-                    'payment_reference' => $payment->payment_reference,
-                    'payment_method' => $payment->payment_method,
-                    'amount' => (float) $payment->amount,
-                    'currency' => $payment->currency,
-                    'status' => $payment->status,
-                    'manual_payment_details' => [
-                        'transfer_reference' => $manualDetails->transfer_reference,
-                        'mtcn' => $manualDetails->mtcn,
-                        'sender_full_name' => $manualDetails->sender_full_name,
-                        'sender_country' => $manualDetails->sender_country,
-                    ],
-
-                    'proof' => $proofAttachment
-                        ? [
-                            'file_name' => $proofAttachment->media->file_name,
-                            'mime_type' => $proofAttachment->media->mime_type,
-                            'file_size' => $proofAttachment->media->file_size,
-                            'url' => Storage::disk(
-                                        $proofAttachment->media->disk
-                                    )->url(
-                                        $proofAttachment->media->file_path
-                                    ),
-                        ]
-                        : null,
+                'manual_payment_details' => [
+                    'transfer_reference' => $manualDetails->transfer_reference,
+                    'mtcn' => $manualDetails->mtcn,
+                    'sender_full_name' => $manualDetails->sender_full_name,
+                    'sender_country' => $manualDetails->sender_country,
                 ],
-            ], 201);
 
-        } catch (InvalidArgumentException $e) {
+                'proof' => $proofAttachment
+                    ? [
+                        'file_name' => $proofAttachment->media->file_name,
+                        'mime_type' => $proofAttachment->media->mime_type,
+                        'file_size' => $proofAttachment->media->file_size,
+                    ]
+                    : null,
+            ],
+        ], 201);
 
-            $status = str_contains(strtolower($e->getMessage()), 'already') ? 409 : 400;
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], $status);
+    } catch (InvalidArgumentException $e) {
 
-        } catch (Throwable $e) {
+        $status = str_contains(
+            strtolower($e->getMessage()),
+            'already'
+        ) ? 409 : 400;
 
-            \Log::error(
-                'Manual payment proof submission failed.',
-                [
-                    'payment_reference' => $request->input('payment_reference'),
-                    'error' => $e->getMessage(),
-                ]
-            );
+        return response()->json([
+            'success' => false,
+            'message' => $e->getMessage(),
+        ], $status);
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Unable to submit payment proof.',
-            ], 500);
-        }
+    } catch (Throwable $e) {
+
+        \Log::error(
+            'Manual payment proof submission failed.',
+            [
+                'payment_reference' => $request->input('payment_reference'),
+                'error' => $e->getMessage(),
+            ]
+        );
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Unable to submit payment proof.',
+        ], 500);
+    }
     }
 }

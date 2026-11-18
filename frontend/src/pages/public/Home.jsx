@@ -8,13 +8,9 @@ import BlogCard from '../../features/blogs/components/BlogCard';
 import { usePackages } from '../../features/packages/hooks/usePackages';
 import { useDestinations } from '../../features/destinations/hooks/useDestinations';
 import { useBlogs } from '../../features/blogs/hooks/useBlogs';
-import { useOffers } from '../../features/offers/hooks/useOffers';
+// import { useOffers } from '../../features/offers/hooks/useOffers';
 
-// NOTE: PackageController@index has no `featured` filter param yet — only
-// search/difficulty/category. This calls it with featured:true assuming
-// that param gets added; until then it'll be ignored server-side and just
-// return the default listing. Add `if ($request->boolean('featured')) ...`
-// to the index() query to make this real.
+
 export default function Home() {
   const navigate = useNavigate();
   const [searchDestination, setSearchDestination] = useState('');
@@ -25,7 +21,7 @@ export default function Home() {
   });
   const { destinations, loading: loadingDestinations } = useDestinations({ per_page: 6 });
   const { posts, loading: loadingPosts } = useBlogs({ per_page: 3 });
-  const { offers, loading: loadingOffers } = useOffers();
+  // const { offers, loading: loadingOffers } = useOffers();
 
   function handleSearch(e) {
     e.preventDefault();
@@ -33,11 +29,11 @@ export default function Home() {
     navigate(`/packages${query}`);
   }
 
-  function formatDiscount(offer) {
-    return offer.discount_type === 'percentage'
-      ? `${offer.discount_value}% off`
-      : `$${offer.discount_value} off`;
-  }
+  // function formatDiscount(offer) {
+  //   return offer.discount_type === 'percentage'
+  //     ? `${offer.discount_value}% off`
+  //     : `$${offer.discount_value} off`;
+  // }
 
   return (
     <main className="min-h-screen bg-page-bg">
@@ -141,7 +137,7 @@ export default function Home() {
 
       {/* Current offers — generic (no package-level linking) until
           OfferController@index adds packages to its eager-load, per earlier flag */}
-      {!loadingOffers && offers.length > 0 && (
+      {/* {!loadingOffers && offers.length > 0 && (
         <section className="py-16">
           <Container>
             <h2 className="mb-6 text-2xl font-bold text-deep-navy">Current offers</h2>
@@ -166,7 +162,7 @@ export default function Home() {
             </div>
           </Container>
         </section>
-      )}
+      )} */}
 
       {/* Blog */}
       <section className="py-16">
@@ -199,7 +195,7 @@ export default function Home() {
             Tell us what you're looking for and we'll build a custom itinerary just for you.
           </p>
           <Link
-            to="/custom-trip"
+            to="/custom-trip-inquiries"
             className="inline-block rounded-xl bg-white px-6 py-3 text-sm font-semibold text-primary-btn transition hover:bg-light-accent"
           >
             Request a custom trip

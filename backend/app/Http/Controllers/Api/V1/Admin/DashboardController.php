@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\CustomTripInquiry;
+use App\Models\ContactInquiry;
 use App\Models\Customer;
 use App\Models\Package;
 use App\Models\Payment;
@@ -32,6 +33,8 @@ class DashboardController extends Controller
             'confirmed_bookings' => Booking::where('status', 'confirmed')->count(),
             'pending_payments' => Payment::where('status', 'pending')->count(),
             'new_inquiries' => CustomTripInquiry::where('status', 'new')->count(),
+            'contact_inquiries' => ContactInquiry::count(),
+            'new_contact_inquiries' => ContactInquiry::where('status', 'new')->count(),
         ];
 
         // ---------------------------------------------------------
